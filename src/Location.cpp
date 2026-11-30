@@ -35,3 +35,7 @@ string Location::getCity() const {
 string Location::getState() const {
     return state;
 }
+
+string Location::getZipCode() const {
+    return zipCode;
+}

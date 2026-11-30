@@ -32,6 +32,14 @@ public:
 );
 
     const vector<DriverAssignment>& getAssignments() const;
+
+    // Check whether a driver is registered.
+    bool hasDriver(const string& driverID) const;
+
+    // Return assigned packages in planned delivery order.
+    vector<DriverAssignment> getAssignedPackages(
+        const string& driverID
+    ) const;
 };
 
 #endif

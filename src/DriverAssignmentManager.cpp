@@ -1,5 +1,6 @@
 #include "DriverAssignmentManager.h"
 #include <stdexcept>
+#include <algorithm>
 
 
 using std::string;
@@ -124,4 +125,54 @@ bool DriverAssignmentManager::assignPackage(
 
 const vector<DriverAssignment>& DriverAssignmentManager::getAssignments() const {
     return assignments;
+}
+
+// Checks whether a driver with the given ID is registered.
+bool DriverAssignmentManager::hasDriver(
+    const string& driverID
+) const {
+    for (const Driver& driver : drivers) {
+        if (driver.getDriverID() == driverID) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+// Returns the driver's assigned packages sorted by departure time and destination ZIP code.
+// Packages with the same departure time and ZIP code retain their original assignment order.
+vector<DriverAssignment> DriverAssignmentManager::getAssignedPackages(
+    const string& driverID
+) const {
+    vector<DriverAssignment> assignedPackages;
+
+    // Collect packages assigned to this driver.
+    for (const DriverAssignment& assignment : assignments) {
+        if (assignment.driverID == driverID) {
+            assignedPackages.push_back(assignment);
+        }
+    }
+
+    // Sort by departure time, then by destination ZIP code.
+    std::stable_sort(
+        assignedPackages.begin(),
+        assignedPackages.end(),
+        [this](const DriverAssignment& a, const DriverAssignment& b) {
+            if (a.departureTime != b.departureTime) {
+                return a.departureTime < b.departureTime;
+            }
+
+            const Package& packageA =
+                registry.getPackages()[registry.getIndex(a.packageID)];
+
+            const Package& packageB =
+                registry.getPackages()[registry.getIndex(b.packageID)];
+
+            return packageA.getDestination().getZipCode()
+                < packageB.getDestination().getZipCode();
+        }
+    );
+
+    return assignedPackages;
 }

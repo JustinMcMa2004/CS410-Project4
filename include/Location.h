@@ -34,6 +34,7 @@ public:
 
     string getCity() const;
     string getState() const;
+    string getZipCode() const;
 };
 
 #endif
