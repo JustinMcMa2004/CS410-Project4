@@ -53,13 +53,14 @@ int main() {
     std::cout << "Package Management System\n";
     int choice;
     while (readPositiveInt(
+        "6. View assigned packages and delivery order\n"
         "5. Assign package to driver\n"
         "4. Add delivery driver\n"
         "3. Update package status\n"
         "2. View existing package\n"
         "1. Register package\n" 
         "0. Exit\nChoice: ", choice)) {
-        if (choice > 5 || choice < 0) {
+        if (choice > 6 || choice < 0) {
             std::cout << "Please select one of the values listed.\n";
             continue;
         }
@@ -207,6 +208,61 @@ int main() {
                 std::cout << "Assignment failed: " << errorMessage << "\n";
 
             }
+        }
+
+        // Display a driver's assigned packages grouped by departure time and ordered by destination ZIP code.
+        if (choice == 6) {
+            std::string driverID;
+
+            if (!readText("Driver ID: ", driverID)) break;
+
+            if (!manager.hasDriver(driverID)) {
+                std::cout << "Driver not found.\n";
+                continue;
+            }
+
+            const auto assignedPackages =
+                manager.getAssignedPackages(driverID);
+
+            if (assignedPackages.empty()) {
+                std::cout << "No packages assigned to this driver.\n";
+                continue;
+            }
+
+            std::cout << "\nDriver ID: " << driverID << "\n"
+                      << "Total assigned packages: "
+                      << assignedPackages.size() << "\n";
+
+            std::chrono::system_clock::time_point currentDeparture;
+            int deliveryOrder = 0;
+
+            for (const DriverAssignment& assignment : assignedPackages) {
+                if (deliveryOrder == 0 ||
+                    assignment.departureTime != currentDeparture) {
+
+                    currentDeparture = assignment.departureTime;
+                    deliveryOrder = 0;
+
+                    std::time_t departure =
+                        std::chrono::system_clock::to_time_t(currentDeparture);
+
+                    std::cout << "\nScheduled Departure: "
+                              << std::ctime(&departure);
+                }
+
+                int index = registry.getIndex(assignment.packageID);
+
+                if (index == -1) continue;
+
+                const Package& package = registry.getPackages()[index];
+
+                std::cout << ++deliveryOrder << ". "
+                          << assignment.packageID << "\n"
+                          << "   Destination: "
+                          << package.getDestination().getLocation() << "\n";
+            }
+
+            std::cout << "\n";
         }
 
     }

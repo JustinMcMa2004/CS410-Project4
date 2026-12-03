@@ -1,14 +1,17 @@
+
 # CS410-Project4
 Our CS410 Course Project
 
 
 Project goal:
-- 
+-
+
 To develop a system that improves the organization and accessibility of package information from the initial intake through final delivery. The system should assist staff in managing packages and tracking their movement throughout the delivery process. This system should allow staff to register packages, manage deliveries, track and review a package's current and past delivery history. 
 
 
 Stakeholders: 
 -
+
 - Customers (Person who sent the package)
 - Delivery drivers
 - Recipients (Person who receives the package)
@@ -20,6 +23,7 @@ Stakeholders:
 
 Open questions:
 -
+
 1. Can customers use the system, and if so, what can they see?
 2. What package information should each type of user be allowed to see?
 3. What user roles should the system have, and what permissions should each role have?
@@ -40,6 +44,7 @@ Open questions:
 
 Assumptions and Design questions:
 -
+
 1. Is the delivery order entered manually or calculated automatically?
 2. Which delivery statuses and transitions are allowed?
 3. What date and time formats, time zone, and measurement units will the system use?
@@ -51,47 +56,75 @@ Assumptions and Design questions:
 Object Discovery Table (Current Build):
 -
 
+
 | Object | Data/Attributes | Behavior/Methods |
 | ------ | --------------- | ---------------- |
-| Location | address, apartment, city, state, zipCode | isValid() |
-| Status | statusMessage, date, time | readyToShip(), setTime(), getStatusMessage() |
-| Package | recipient, destination, packageID, dimensions, weight, requiresSignature, isFragile, locationHistory, statusHistory, intakeTime | isValid(), getPackageID(), getPackageInfo(), getCurrentStatus() |
-| PackageRegistry | packages | registerPackage(), isRegistered(), getPackages(), getIndex() |
+| Location | address, apartment, city, state, zipCode | isValid(), getLocation(), getCity(), getState(), getZipCode() |
+| Status | statusMessage, dateAndTime | readyToShip(), setTime(), getStatusMessage(), getDateAndTime() |
+| Package | recipient, destination, packageID, dimensions, weight, requiresSignature, isFragile, initialLocation, locationHistory, statusHistory, intakeTime | isValid(), getPackageID(), getIntakeTime(), getDestination(), getPackageInfo(), getCurrentStatus(), updateStatus(), getStatusHistory(), getCurrentLocation(), getLocationHistory(), addLocation(), isDelivered() |
+| PackageRegistry | packages | registerPackage(), isRegistered(), getPackages(), getIndex(), updatePackageStatus() |
+| Driver | driverID, deliveryCity, deliveryState, departureHour, departureMinute | isValid(), getDriverID(), getDeliveryCity(), getDeliveryState(), getDepartureHour(), getDepartureMinute(), servesArea(), getNextDeparture() |
+| DriverAssignment | packageID, driverID, departureTime | — |
+| DriverAssignmentManager | registry, drivers, assignments | addDriver(), assignPackage(), getAssignments(), hasDriver(), getAssignedPackages() |
 | Product | quantity | hasEnough() |
+
 
 Object Discovery Table (Future):
 -
 
+
 | Object | Data/Attributes | Behavior/Methods |
 | ------ | --------------- | ---------------- |
 | Location | — | findDistance() |
-| Package | deliveryAttempts | getCurrentLocation(), isDelivered(), updateStatus(), getStatusHistory(), addDeliveryAttempt(), getDeliveryAttempts() |
-| Driver | employeeName, driverID, truckID, dispatchTime, assignedPackages | findRoute(), assignPackage(), getAssignedPackages() |
+| Package | deliveryAttempts | addDeliveryAttempt(), getDeliveryAttempts() |
+| Driver | employeeName, truckID | findRoute() |
 | DeliveryAttempt | attemptID, packageID, driverID, attemptTime, attemptDate, successful, failureReason | recordAttempt(), recordFailure(), isSuccessful() |
 
 
 Class Diagrams:
 -
 
+
 | Location |
 | -------- |
-| - address : string  <br>- apartment : string <br>- city : string <br>- state : string <br>- zipCode : string |
-| + findDistance(destination : const Location&) : double <br>+ displayLocation() : void |
+| - address : string <br>- apartment : string <br>- city : string <br>- state : string <br>- zipCode : string |
+| + isValid() : bool <br>+ getLocation() : string <br>+ getCity() : string <br>+ getState() : string <br>+ getZipCode() : string |
 
 | Status |
 | ------ |
-| - statusMessage : string <br>- date : vector<int> <br>- time : int |
-| + readyToShip() : bool <br>+ setTime(time : int): void  |
+| - statusMessage : string <br>- dateAndTime : string |
+| + readyToShip() : bool <br>+ setTime() : void <br>+ getStatusMessage() : string <br>+ getDateAndTime() : string |
 
 | Package |
 | ------- |
-| - recipient : string <br>- destination : Location <br>- packageID : string <br>- dimensions : vector< double > <br>- weight : double <br>- requiresSignature : bool <br>- isFragile : bool <br>- locationHistory : vector< Location > <br>- statusHistory : vector < Status > <br>- intakeTime : string <br>- deliveryAttempts : vector< DeliveryAttempt > |
-| + getCurrentLocation() : Location <br>+ getCurrentStatus() : Status <br>+ isDelivered() : bool <br>+ updateStatus(newStatus : const Status&) : bool <br>+	getStatusHistory() : vector< Status > <br>+ addDeliveryAttempt(attempt : const DeliveryAttempt&) : bool <br>+ getDeliveryAttempts() : vector< DeliveryAttempt > |
+| - recipient : string <br>- destination : Location <br>- packageID : string <br>- dimensions : vector< double > <br>- weight : double <br>- requiresSignature : bool <br>- isFragile : bool <br>- initialLocation : Location <br>- locationHistory : vector< Location > <br>- statusHistory : vector< Status > <br>- intakeTime : chrono::system_clock::time_point |
+| + isValid() : bool <br>+ getPackageID() : string <br>+ getIntakeTime() : chrono::system_clock::time_point <br>+ getDestination() : Location <br>+ getPackageInfo() : string <br>+ getCurrentStatus() : Status <br>+ updateStatus(newStatus : const Status&) : void <br>+ getStatusHistory() : vector< Status > <br>+ getCurrentLocation() : Location <br>+ getLocationHistory() : vector< Location > <br>+ addLocation(location : const Location&) : void <br>+ isDelivered() : bool |
+
+| PackageRegistry |
+| --------------- |
+| - packages : vector< Package > |
+| + registerPackage(package : const Package&, errorMessage : string&) : bool <br>+ isRegistered(packageID : const string&) : bool <br>+ getPackages() : const vector< Package >& <br>+ getIndex(packageID : string) : int <br>+ updatePackageStatus(packageID : const string&, newStatus : const string&, errorMessage : string&) : bool |
 
 | Driver |
 | ------ |
-| - employeeName : string <br>- driverID : int <br>- truckID : int <br>- dispatchTime: int <br>- assignedPackages : vector< Package > |
-| + findRoute() : vector< Package > <br>+ getPackage(packageID : int) : Package <br>+ assignPackage(package : Package&) : bool <br>+ getAssignedPackages() : vector< Package > |
+| - driverID : string <br>- deliveryCity : string <br>- deliveryState : string <br>- departureHour : int <br>- departureMinute : int |
+| + isValid() : bool <br>+ getDriverID() : string <br>+ getDeliveryCity() : string <br>+ getDeliveryState() : string <br>+ getDepartureHour() : int <br>+ getDepartureMinute() : int <br>+ servesArea(destination : const Location&) : bool <br>+ getNextDeparture(earliestTime : chrono::system_clock::time_point) : chrono::system_clock::time_point |
+
+| DriverAssignment (struct) |
+| ------------------------- |
+| + packageID : string <br>+ driverID : string <br>+ departureTime : chrono::system_clock::time_point |
+
+| DriverAssignmentManager |
+| ----------------------- |
+| - registry : PackageRegistry& <br>- drivers : vector< Driver > <br>- assignments : vector< DriverAssignment > |
+| + addDriver(driver : const Driver&) : bool <br>+ assignPackage(packageID : const string&, errorMessage : string&, now : chrono::system_clock::time_point) : bool <br>+ getAssignments() : const vector< DriverAssignment >& <br>+ hasDriver(driverID : const string&) : bool <br>+ getAssignedPackages(driverID : const string&) : vector< DriverAssignment > |
+
+| Product |
+| ------- |
+| - quantity : int |
+| + hasEnough(requested : int) : bool |
+
+### Planned Class (Future)
 
 | DeliveryAttempt |
 | --------------- |
@@ -101,21 +134,39 @@ Class Diagrams:
 
 Design Decisions:
 -
+
 - **A Package has Locations.**
   - A Package contains its destination and location history. These values belong to the package and are modeled using composition.
 
 - **A Package has Statuses.**
-  - A Package owns its status history. Status changes are made through `updateStatus()` so that transition validation and history updates remain together.
+  - A Package owns its status history. Status updates are validated through `PackageRegistry::updatePackageStatus()` and recorded through `Package::updateStatus()`.
 
-- **A Package has DeliveryAttempts.**
-  - A Package owns its delivery attempt records. `DeliveryAttempt` is a separate record rather than a subclass of `Status` because an attempt result and a delivery status represent different concepts.
+- **A Package has DeliveryAttempts (Future).**
+  - A Package will own its delivery attempt records. `DeliveryAttempt` is a separate record rather than a subclass of `Status` because an attempt result and a delivery status represent different concepts.
 
 - **A Driver has Packages.**
-  - A Driver is associated with assigned packages. Driver does not own the packages, and removing a driver must not delete package records. The representation of package references remains to be determined.
+  - A Driver is associated with assigned packages. Driver does not own the packages, and removing a driver must not delete package records. Packages are stored in `PackageRegistry`, and their assignment records are managed by `DriverAssignmentManager` using package IDs, driver IDs, and scheduled departure times.
+
+- **Packages are assigned automatically when requested.**
+  - A package must have the `Ready to be Delivered` status before assignment. The system selects a driver based on the destination city, state, and earliest available departure time.
+  - The earliest allowed departure time is determined by the later of the package's intake time and the current assignment time.
+  - A package cannot be assigned more than once. After successful assignment, its status is updated to `Assigned`.
+
+- **Delivery order is calculated automatically.**
+  - Assigned packages are filtered by driver ID, excluding packages with the `Delivered` status.
+  - Package ZIP codes are collected before sorting to avoid repeated registry lookups.
+  - Packages are grouped by scheduled departure time and sorted by destination ZIP code in ascending order.
+  - Packages with the same departure time and ZIP code retain their original assignment order through `std::stable_sort()`.
+  - The original assignment records, package statuses, and status histories are not modified when viewing the delivery order.
+
+- **Driver capacity and route optimization (Future).**
+  - Currently, there is no limit on the number of packages assigned to a driver.
+  - Package capacity limits, workload balancing, and distance-based route optimization may be considered in future versions.
 
 
 Repository Structure:
 -
+
 
 | Directory / File | Description |
 |---|---|
@@ -136,18 +187,24 @@ CS410-Project4/
 ├── data/
 │   └── .gitkeep
 ├── docs/
+│   ├── .gitkeep
 │   └── Requirements/
 │       ├── interview-questions.md
 │       ├── project_goal.md
 │       └── stakeholders.md
 ├── include/
+│   ├── Driver.h
+│   ├── DriverAssignmentManager.h
 │   ├── Location.h
 │   ├── Package.h
 │   ├── PackageRegistry.h
 │   ├── Product.h
 │   ├── Status.h
-│   └── isBlank.h
+│   ├── isBlank.h
+│   └── .gitkeep
 ├── src/
+│   ├── Driver.cpp
+│   ├── DriverAssignmentManager.cpp
 │   ├── Location.cpp
 │   ├── Package.cpp
 │   ├── PackageRegistry.cpp
@@ -156,8 +213,12 @@ CS410-Project4/
 │   ├── main.cpp
 │   └── .gitkeep
 ├── tests/
+│   ├── test_delivery_order.cpp
+│   ├── test_driver_assignment.cpp
 │   ├── test_package_registration.cpp
 │   ├── test_package_search.cpp
+│   ├── test_package_status_history.cpp
+│   ├── test_package_status_update.cpp
 │   ├── test_product.cpp
 │   └── .gitkeep
 ├── .gitignore
@@ -218,9 +279,18 @@ ctest --test-dir build --output-on-failure
 ctest --test-dir build -R '^PackageSearchTest\.' --output-on-failure
 ```
 
+**Run only the delivery order tests:**
+```bash
+ctest --test-dir build -R '^DeliveryOrderTest\.' --output-on-failure
+```
+
 The project uses GoogleTest for automated testing. These commands have been verified on Windows using CMake and the GNU C++ compiler.
 
 The search tests cover invalid tracking IDs, empty IDs, optional apartment information, unavailable current locations, and package lookup among multiple registered packages.
+
+The project also includes tests for package registration, status updates, status history, driver assignment, and delivery order.
+
+The delivery order tests cover driver validation, empty assignments, driver-specific package lists, ZIP code sorting, stable ordering for packages with the same ZIP code, departure scheduling, delivered package exclusion, and status history preservation.
 
 The program's interactive menu can also be tested manually using the steps in the Using the Application section.
 
@@ -231,13 +301,17 @@ The program opens with this menu.
 
 ```text
 Package Management System
+6. View assigned packages and delivery order
+5. Assign package to driver
+4. Add delivery driver
+3. Update package status
 2. View existing package
 1. Register package
 0. Exit
 Choice:
 ```
 
-Enter a menu number and press Enter. After registration or lookup, the menu appears again. The registry starts empty and keeps packages in memory for the current session. Choose `0` to exit.
+Enter a menu number and press Enter. After each successful operation, the menu appears again. The system starts empty and keeps packages, drivers, and assignment records in memory for the current session. Choose `0` to exit.
 
 ### Register a Package
 
@@ -245,12 +319,107 @@ Choose `1` and enter each value on its own line.
 
 1. Enter a unique tracking ID and the recipient's name.
 2. Enter the destination street address, apartment, city, state, and ZIP code. Press Enter at the apartment prompt to leave it blank. The ZIP code is read as text, so a leading zero is preserved.
-3. Enter the length, width, and height in inches, then the weight in pounds. Each measurement must be a positive, finite number. The program repeats the measurement prompt if the input is invalid.
+3. Enter the initial package location, including the facility name, city, state, and ZIP code.
+4. Enter the length, width, and height in inches, then the weight in pounds. Each measurement must be a positive, finite number. The program repeats the measurement prompt if the input is invalid.
 
 Successful registration prints the tracking ID, the initial status (`Registered`), and the total number of packages in the session. A duplicate ID or missing required text causes registration to fail and returns you to the menu.
 
 ### Look Up a Package by Tracking ID
 
-Choose `2` and enter the tracking ID used during registration. The lookup is case-sensitive. A match displays the recipient, destination, tracking ID, dimensions, weight, signature and fragile flags, current location, status, and timestamp. Packages registered through this menu default both flags to `No` and show `Current Location: Not yet available`.
+Choose `2` and enter the tracking ID used during registration. The lookup is case-sensitive. A match displays the package information, including the recipient, destination, tracking ID, dimensions, weight, signature and fragile flags, current location, and status information. Packages registered through this menu default both flags to `No`.
 
 If there is no match in the current session, the program displays `Invalid Tracking ID or Package does not exist.`
+
+### Update Package Status
+
+Choose `3` and enter the tracking ID of a registered package.
+
+The system displays the current status and the available status options:
+
+```text
+1. Ready to be Delivered
+2. Out for Delivery
+3. Delivered
+4. Delivery Failed
+```
+
+Select a new status. The system records the updated status and its timestamp in the package's status history.
+
+The `Assigned` status is added automatically when a package is successfully assigned to a driver through option `5`.
+
+If the package does not exist, the program displays `Package not found.` If an invalid status option is selected, the program displays `Invalid status selection.`
+
+### Add a Delivery Driver
+
+Choose `4` and enter each value on its own line.
+
+1. Enter a unique driver ID.
+2. Enter the delivery city.
+3. Enter the delivery state.
+4. Enter the departure hour (0–23).
+5. Enter the departure minute (0–59).
+
+Successful registration displays `Driver added successfully!`
+
+Duplicate driver IDs and invalid driver information are rejected.
+
+### Assign a Package to a Driver
+
+Choose `5` and enter the tracking ID of a registered package.
+
+The package must have the `Ready to be Delivered` status and must not already be assigned to a driver.
+
+The system automatically selects a driver who serves the package's destination city and state and has the earliest available departure time based on the current assignment time and the package's intake time.
+
+Successful assignment displays the tracking ID, assigned driver ID, and scheduled departure time. The package status is updated to `Assigned`.
+
+If no registered driver serves the destination area, the assignment fails and an error message is displayed.
+
+### View Assigned Packages and Delivery Order
+
+Choose `6` and enter a registered driver ID.
+
+Packages with the `Delivered` status are excluded from the delivery order. Only remaining deliveries are displayed.
+
+The system displays the following information:
+
+- Driver ID
+- Total number of remaining assigned packages
+- Scheduled departure dates and times
+- Planned delivery order
+- Tracking ID and destination address of each package
+
+Packages are grouped by scheduled departure time and sorted by destination ZIP code in ascending order. Packages with the same departure time and ZIP code retain their original assignment order.
+
+Delivery numbering starts at 1 for each departure schedule.
+
+Example:
+
+```text
+Driver ID: D001
+Total assigned packages: 4
+
+Scheduled Departure: Sun Nov 29 23:59:00 2026
+1. PKG003
+   Destination: 300 Adams St Boston, MA 02118
+2. PKG002
+   Destination: 200 Park St Boston, MA 02125
+3. PKG004
+   Destination: 400 School St Boston, MA 02125
+4. PKG001
+   Destination: 100 Main St Boston, MA 02127
+```
+
+If no packages are assigned to the driver, the program displays:
+
+```text
+No packages assigned to this driver.
+```
+
+If the driver ID does not exist, the program displays:
+
+```text
+Driver not found.
+```
+
+The planned delivery order is based on ZIP code sorting rather than actual driving distance or route optimization. Viewing assigned packages does not modify the original assignment records.
