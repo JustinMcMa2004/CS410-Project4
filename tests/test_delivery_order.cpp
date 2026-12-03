@@ -10,8 +10,8 @@
 Tests assigned package viewing and delivery order.
 
 Covers driver validation, empty assignments, driver-specific
-package lists, ZIP code sorting, stable ordering, and
-departure scheduling.
+package lists, ZIP code sorting, stable ordering, departure
+scheduling, delivered package exclusion, and status preservation.
 */
 
 // Creates a fixed local date and time for testing delivery schedules.
@@ -246,4 +246,106 @@ TEST(DeliveryOrderTest, SortsByDepartureTime) {
         assignedPackages[2].departureTime,
         makeTestTime(16, 11, 0)
     );
+}
+
+
+// Delivered packages should be excluded from the delivery order.
+TEST(DeliveryOrderTest, ExcludesDeliveredPackages) {
+    PackageRegistry registry;
+    DriverAssignmentManager manager(registry);
+
+    ASSERT_TRUE(manager.addDriver(
+        Driver("D001", "Boston", "MA", 11, 0)
+    ));
+
+    auto testTime = makeTestTime(15, 9, 0);
+
+    ASSERT_TRUE(registerAndAssign(
+        registry, manager, "PKG001", "Boston", "02118", testTime
+    ));
+    ASSERT_TRUE(registerAndAssign(
+        registry, manager, "PKG002", "Boston", "02125", testTime
+    ));
+
+    std::string errorMessage;
+
+    ASSERT_TRUE(registry.updatePackageStatus(
+        "PKG001", "Delivered", errorMessage
+    ));
+
+    auto assignedPackages = manager.getAssignedPackages("D001");
+
+    ASSERT_EQ(assignedPackages.size(), 1u);
+    EXPECT_EQ(assignedPackages[0].packageID, "PKG002");
+
+    // Both assignment records should still exist.
+    EXPECT_EQ(manager.getAssignments().size(), 2u);
+
+    ASSERT_TRUE(registry.updatePackageStatus(
+        "PKG002", "Delivered", errorMessage
+    ));
+
+    EXPECT_TRUE(manager.getAssignedPackages("D001").empty());
+}
+
+
+// Viewing the delivery order should not modify package statuses or histories.
+TEST(DeliveryOrderTest, DoesNotModifyPackageStatusHistory) {
+    PackageRegistry registry;
+    DriverAssignmentManager manager(registry);
+
+    ASSERT_TRUE(manager.addDriver(
+        Driver("D001", "Boston", "MA", 11, 0)
+    ));
+
+    auto testTime = makeTestTime(15, 9, 0);
+
+    ASSERT_TRUE(registerAndAssign(
+        registry, manager, "PKG001", "Boston", "02127", testTime
+    ));
+    ASSERT_TRUE(registerAndAssign(
+        registry, manager, "PKG002", "Boston", "02118", testTime
+    ));
+
+    const auto packagesBefore = registry.getPackages();
+
+    auto assignedPackages = manager.getAssignedPackages("D001");
+
+    ASSERT_EQ(assignedPackages.size(), 2u);
+    EXPECT_EQ(assignedPackages[0].packageID, "PKG002");
+    EXPECT_EQ(assignedPackages[1].packageID, "PKG001");
+
+    const auto& packagesAfter = registry.getPackages();
+
+    ASSERT_EQ(packagesBefore.size(), packagesAfter.size());
+
+    for (size_t i = 0; i < packagesBefore.size(); i++) {
+        const auto& before = packagesBefore[i];
+        const auto& after = packagesAfter[i];
+
+        EXPECT_EQ(
+            before.getCurrentStatus().getStatusMessage(),
+            after.getCurrentStatus().getStatusMessage()
+        );
+        EXPECT_EQ(
+            before.getCurrentStatus().getDateAndTime(),
+            after.getCurrentStatus().getDateAndTime()
+        );
+
+        const auto historyBefore = before.getStatusHistory();
+        const auto historyAfter = after.getStatusHistory();
+
+        ASSERT_EQ(historyBefore.size(), historyAfter.size());
+
+        for (size_t j = 0; j < historyBefore.size(); j++) {
+            EXPECT_EQ(
+                historyBefore[j].getStatusMessage(),
+                historyAfter[j].getStatusMessage()
+            );
+            EXPECT_EQ(
+                historyBefore[j].getDateAndTime(),
+                historyAfter[j].getDateAndTime()
+            );
+        }
+    }
 }

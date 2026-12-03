@@ -36,7 +36,7 @@ public:
     // Check whether a driver is registered.
     bool hasDriver(const string& driverID) const;
 
-    // Return assigned packages in planned delivery order.
+    // Return undelivered assigned packages in planned delivery order.
     vector<DriverAssignment> getAssignedPackages(
         const string& driverID
     ) const;

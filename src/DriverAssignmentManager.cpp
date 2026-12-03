@@ -140,39 +140,61 @@ bool DriverAssignmentManager::hasDriver(
     return false;
 }
 
-// Returns the driver's assigned packages sorted by departure time and destination ZIP code.
-// Packages with the same departure time and ZIP code retain their original assignment order.
+
+// Returns undelivered assigned packages sorted by departure time
+// and destination ZIP code, preserving the assignment order for ties.
 vector<DriverAssignment> DriverAssignmentManager::getAssignedPackages(
     const string& driverID
 ) const {
-    vector<DriverAssignment> assignedPackages;
+    struct DeliveryEntry {
+        DriverAssignment assignment;
+        string zipCode;
+    };
 
-    // Collect packages assigned to this driver.
+    vector<DeliveryEntry> deliveryEntries;
+
+    // Collect undelivered packages and their ZIP codes before sorting.
     for (const DriverAssignment& assignment : assignments) {
-        if (assignment.driverID == driverID) {
-            assignedPackages.push_back(assignment);
+        if (assignment.driverID != driverID) {
+            continue;
         }
+
+        int index = registry.getIndex(assignment.packageID);
+
+        if (index == -1) {
+            continue;
+        }
+
+        const Package& package = registry.getPackages()[index];
+
+        if (package.isDelivered()) {
+            continue;
+        }
+
+        deliveryEntries.push_back({
+            assignment,
+            package.getDestination().getZipCode()
+        });
     }
 
     // Sort by departure time, then by destination ZIP code.
     std::stable_sort(
-        assignedPackages.begin(),
-        assignedPackages.end(),
-        [this](const DriverAssignment& a, const DriverAssignment& b) {
-            if (a.departureTime != b.departureTime) {
-                return a.departureTime < b.departureTime;
+        deliveryEntries.begin(),
+        deliveryEntries.end(),
+        [](const DeliveryEntry& a, const DeliveryEntry& b) {
+            if (a.assignment.departureTime != b.assignment.departureTime) {
+                return a.assignment.departureTime < b.assignment.departureTime;
             }
 
-            const Package& packageA =
-                registry.getPackages()[registry.getIndex(a.packageID)];
-
-            const Package& packageB =
-                registry.getPackages()[registry.getIndex(b.packageID)];
-
-            return packageA.getDestination().getZipCode()
-                < packageB.getDestination().getZipCode();
+            return a.zipCode < b.zipCode;
         }
     );
+
+    vector<DriverAssignment> assignedPackages;
+
+    for (const DeliveryEntry& entry : deliveryEntries) {
+        assignedPackages.push_back(entry.assignment);
+    }
 
     return assignedPackages;
 }

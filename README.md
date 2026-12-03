@@ -153,9 +153,11 @@ Design Decisions:
   - A package cannot be assigned more than once. After successful assignment, its status is updated to `Assigned`.
 
 - **Delivery order is calculated automatically.**
-  - Assigned packages are filtered by driver ID, grouped by scheduled departure time, and sorted by destination ZIP code in ascending order.
+  - Assigned packages are filtered by driver ID, excluding packages with the `Delivered` status.
+  - Package ZIP codes are collected before sorting to avoid repeated registry lookups.
+  - Packages are grouped by scheduled departure time and sorted by destination ZIP code in ascending order.
   - Packages with the same departure time and ZIP code retain their original assignment order through `std::stable_sort()`.
-  - The original assignment records are not modified when viewing the delivery order.
+  - The original assignment records, package statuses, and status histories are not modified when viewing the delivery order.
 
 - **Driver capacity and route optimization (Future).**
   - Currently, there is no limit on the number of packages assigned to a driver.
@@ -288,7 +290,7 @@ The search tests cover invalid tracking IDs, empty IDs, optional apartment infor
 
 The project also includes tests for package registration, status updates, status history, driver assignment, and delivery order.
 
-The delivery order tests cover driver validation, empty assignments, driver-specific package lists, ZIP code sorting, stable ordering for packages with the same ZIP code, and departure scheduling.
+The delivery order tests cover driver validation, empty assignments, driver-specific package lists, ZIP code sorting, stable ordering for packages with the same ZIP code, departure scheduling, delivered package exclusion, and status history preservation.
 
 The program's interactive menu can also be tested manually using the steps in the Using the Application section.
 
@@ -377,10 +379,12 @@ If no registered driver serves the destination area, the assignment fails and an
 
 Choose `6` and enter a registered driver ID.
 
+Packages with the `Delivered` status are excluded from the delivery order. Only remaining deliveries are displayed.
+
 The system displays the following information:
 
 - Driver ID
-- Total number of assigned packages
+- Total number of remaining assigned packages
 - Scheduled departure dates and times
 - Planned delivery order
 - Tracking ID and destination address of each package
