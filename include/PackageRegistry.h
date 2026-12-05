@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 #include "Package.h"
+#include <chrono> 
 
 using std::string;
 using std::vector;
@@ -35,6 +36,24 @@ public:
         const string& newStatus,
         string& errorMessage
     );
+
+    // record a failed delivery attempt, and update the package's status to "delivery failed"
+    bool recordFailedDelivery(
+        const string& packageID,
+        const string& driverID,
+        const string& failureReason,
+        string& errorMessage,
+        std::chrono::system_clock::time_point attemptTime
+    );
+
+    // Updates a failed package for reattempt or cancellation
+    bool resolveFailedDelivery(
+        const string& packageID,
+        const string& newStatus,
+        string& errorMessage
+    );
+
+
 };
 
 #endif

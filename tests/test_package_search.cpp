@@ -88,8 +88,14 @@ TEST(PackageSearchTest, validSearchWithApartment) {
     correctString += "         LOCATION HISTORY\n";
     correctString += "================================\n";
     correctString += "1. 123 Placeholder Street, Apt. 2 Boston, MA 02118\n";
+    correctString += "\n================================\n";
+    correctString += "      DELIVERY ATTEMPT HISTORY\n";
+    correctString += "================================\n";    correctString += "No delivery attempts recorded.\n";
     EXPECT_EQ(registry.getIndex("500001"), 0);
     EXPECT_EQ(registry.getPackages()[0].getPackageInfo(), correctString);
+
+    
+
 }
 
 // Test that a pacakage without an apartment can be searched and has the correct message. 
@@ -142,6 +148,10 @@ TEST(PackageSearchTest, validSearchWithoutApartment) {
     correctString += "         LOCATION HISTORY\n";
     correctString += "================================\n";
     correctString += "1. 123 Placeholder Street, Apt. 2 Boston, MA 02118\n";
+    correctString += "\n================================\n";
+    correctString += "      DELIVERY ATTEMPT HISTORY\n";
+    correctString += "================================\n";    correctString += "No delivery attempts recorded.\n";
+    
     EXPECT_EQ(registry.getIndex("500001"), 0);
     EXPECT_EQ(registry.getPackages()[0].getPackageInfo(), correctString);
 }
@@ -223,6 +233,10 @@ TEST(PackageSearchTest, validSearchWithMultiplePackages) {
     correctString += "         LOCATION HISTORY\n";
     correctString += "================================\n";
     correctString += "1. 456 Placeholder Avenue, Apt. 3 Boston, MA 02118\n";
+    correctString += "\n================================\n";
+    correctString += "      DELIVERY ATTEMPT HISTORY\n";
+    correctString += "================================\n";
+    correctString += "No delivery attempts recorded.\n";
     EXPECT_EQ(registry.getIndex("P21000"), 1);
     EXPECT_EQ(registry.getPackages()[1].getPackageInfo(), correctString);
 }
