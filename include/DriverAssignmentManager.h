@@ -28,8 +28,8 @@ public:
 
     bool addDriver(const Driver& driver);
 
-    bool assignPackage(const string& packageID, string& errorMessage, std::chrono::system_clock::time_point now = std::chrono::system_clock::now()
-);
+    bool assignPackage(const string& packageID, string& errorMessage, std::chrono::system_clock::time_point now = std::chrono::system_clock::now());
+
 
     const vector<DriverAssignment>& getAssignments() const;
 
@@ -40,6 +40,28 @@ public:
     vector<DriverAssignment> getAssignedPackages(
         const string& driverID
     ) const;
+
+    // records a failed delivery for a package assigned to driver
+    bool recordFailedDelivery(
+        const string& packageID,
+        const string& driverID,
+        const string& failureReason,
+        string& errorMessage,
+        std::chrono::system_clock::time_point attemptTime = std::chrono::system_clock::now()
+    );
+
+    // Reschedules or cancels a failed delivery.
+    bool reattemptDelivery(
+        const string& packageID,
+        string& errorMessage,
+        std::chrono::system_clock::time_point now = std::chrono::system_clock::now()
+    );
+
+    bool cancelDelivery(
+        const string& packageID,
+        string& errorMessage
+    );
+
 };
 
 #endif

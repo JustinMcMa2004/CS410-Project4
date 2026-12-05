@@ -131,6 +131,46 @@ int main() {
 
             std::cout << "Current Status: " << currentStatus << "\n\n";
 
+            // new options for packages with a failed delivery
+            if (currentStatus == "Delivery Failed") {
+                std::cout << "1. Reattempt Delivery\n"
+                        << "2. Cancel Delivery\n"
+                        << "0. Return to Main Menu\n";
+
+                if (!readText("Choice: ", statusChoice)) break;
+
+                if (statusChoice == "1") {
+                    if (manager.reattemptDelivery(id, errorMessage)) {
+                        std::cout << "Delivery rescheduled successfully!\n";
+                    }
+                    else {
+                        std::cout << "Rescheduling failed: "
+                                << errorMessage << "\n";
+                    }
+                }
+                else if (statusChoice == "2") {
+                    if (manager.cancelDelivery(id, errorMessage)) {
+                        std::cout << "Delivery cancelled successfully!\n";
+                    }
+                    else {
+                        std::cout << "Cancellation failed: "
+                                << errorMessage << "\n";
+                    }
+                }
+                else if (statusChoice != "0") {
+                    std::cout << "Invalid selection.\n";
+                }
+
+                continue;
+            }
+
+            // Cancelled packages cannot receive further status updates.
+            if (currentStatus == "Cancelled") {
+                std::cout << "This delivery has been cancelled.\n";
+                continue;
+            }
+
+
             std::cout << "Select new status:\n"
                       << "1. Ready to be Delivered\n"
                       << "2. Out for Delivery\n"
@@ -148,7 +188,24 @@ int main() {
                 newStatus = "Delivered";
             }
             else if (statusChoice == "4") {
-                newStatus = "Delivery Failed";
+                std::string driverID, failureReason;
+
+                if (!readText("Driver ID: ", driverID) ||
+                    !readText("Failure Reason: ", failureReason)) {
+                    break;
+                }
+
+                if (manager.recordFailedDelivery(
+                    id, driverID, failureReason, errorMessage
+                )) {
+                    std::cout << "Failed delivery recorded successfully!\n";
+                }
+                else {
+                    std::cout << "Failed to record delivery attempt: "
+                            << errorMessage << "\n";
+                }
+
+                continue;
             }
             else {
                 std::cout << "Invalid status selection.\n";
@@ -225,7 +282,7 @@ int main() {
                 manager.getAssignedPackages(driverID);
 
             if (assignedPackages.empty()) {
-                std::cout << "No packages assigned to this driver.\n";
+                std::cout << "No pending deliveries for this driver.\n";
                 continue;
             }
 

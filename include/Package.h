@@ -9,6 +9,7 @@
 #include <vector>
 #include "Location.h"
 #include "Status.h"
+#include "DeliveryAttempt.h"
 
 using std::string;
 using std::vector;
@@ -28,8 +29,8 @@ private:
     vector<Location> locationHistory;
     vector<Status> statusHistory;
     std::chrono::system_clock::time_point intakeTime;
-    // add later:
-    // vector<DeliveryAttempt> deliveryAttempts;
+
+    vector<DeliveryAttempt> deliveryAttempts;
 
 public:
     // create a package with its register info
@@ -65,6 +66,8 @@ public:
 
     //adds new status to working status history
     void updateStatus(const Status&);
+
+    
  
     // returns current Location
     Location getCurrentLocation() const;
@@ -79,6 +82,13 @@ public:
     string getPackageInfo() const; 
 
     bool isDelivered() const;
+
+
+    // adds delivery attempt and access to its attempt history
+    void addDeliveryAttempt(const DeliveryAttempt& attempt);
+    const vector<DeliveryAttempt>& getDeliveryAttempts() const;
+
+
 };
 
 #endif

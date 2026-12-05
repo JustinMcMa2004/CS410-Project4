@@ -167,7 +167,11 @@ vector<DriverAssignment> DriverAssignmentManager::getAssignedPackages(
 
         const Package& package = registry.getPackages()[index];
 
-        if (package.isDelivered()) {
+        string status = package.getCurrentStatus().getStatusMessage();
+
+        if (package.isDelivered() ||
+            status == "Delivery Failed" ||
+            status == "Cancelled") {
             continue;
         }
 
@@ -197,4 +201,117 @@ vector<DriverAssignment> DriverAssignmentManager::getAssignedPackages(
     }
 
     return assignedPackages;
+}
+
+
+// verify driver is assigned to package, then record failed delivery attempt in package's history
+bool DriverAssignmentManager::recordFailedDelivery(
+    const string& packageID,
+    const string& driverID,
+    const string& failureReason,
+    string& errorMessage,
+    std::chrono::system_clock::time_point attemptTime
+) {
+    if (registry.getIndex(packageID) == -1) {
+        errorMessage = "package not found.";
+        return false;
+    }
+
+    // verify that the package is assigned to that specific driver.
+    for (const DriverAssignment& assignment : assignments) {
+        if (assignment.packageID == packageID) {
+            if (assignment.driverID != driverID) {
+                errorMessage = "package is not assigned to this driver.";
+                return false;
+            }
+
+            return registry.recordFailedDelivery(
+                packageID,
+                driverID,
+                failureReason,
+                errorMessage,
+                attemptTime
+            );
+        }
+    }
+
+    errorMessage = "package has not been assigned.";
+    return false;
+}
+
+
+// Reschedules a failed delivery for the assigned driver's next departure.
+bool DriverAssignmentManager::reattemptDelivery(
+    const string& packageID,
+    string& errorMessage,
+    std::chrono::system_clock::time_point now
+) {
+    if (registry.getIndex(packageID) == -1) {
+        errorMessage = "package not found.";
+        return false;
+    }
+
+    for (DriverAssignment& assignment : assignments) {
+        if (assignment.packageID != packageID) {
+            continue;
+        }
+
+        for (const Driver& driver : drivers) {
+            if (driver.getDriverID() != assignment.driverID) {
+                continue;
+            }
+
+            // prevent rescheduling the package for same delivery trip
+            auto earliestTime = now;
+
+            if (earliestTime <= assignment.departureTime) {
+                earliestTime = assignment.departureTime + std::chrono::seconds(1);
+            }
+
+            // ensures the new departure is after the most recent failed attempt
+            const Package& package = registry.getPackages()[registry.getIndex(packageID)];
+            const auto& attempts = package.getDeliveryAttempts();
+
+            if (!attempts.empty() && earliestTime <= attempts.back().getAttemptTime()) {
+                earliestTime = attempts.back().getAttemptTime() + std::chrono::seconds(1);
+            }
+
+            std::chrono::system_clock::time_point nextDeparture;
+
+            try {
+                nextDeparture = driver.getNextDeparture(earliestTime);
+            } catch (const std::runtime_error& error) {
+                errorMessage = error.what();
+                return false;
+            }
+
+            // update the package status before rescheduling its assignment
+            if (!registry.resolveFailedDelivery(
+                packageID, "Assigned", errorMessage
+            )) {
+                return false;
+            }
+
+            assignment.departureTime = nextDeparture;
+
+            errorMessage.clear();
+            return true;
+        }
+
+        errorMessage = "assigned driver not found.";
+        return false;
+    }
+
+    errorMessage = "package has not been assigned.";
+    return false;
+}
+
+// Cancels a failed delivery
+bool DriverAssignmentManager::cancelDelivery(
+    const string& packageID,
+    string& errorMessage
+) {
+    return registry.resolveFailedDelivery(
+        packageID, "Cancelled", errorMessage
+    );
 }

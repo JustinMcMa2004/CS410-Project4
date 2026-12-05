@@ -83,6 +83,18 @@ void Package::addLocation(const Location& location) {
     locationHistory.push_back(location);
 }
 
+
+// records a new delivery attempt in the package's history of delivery attempts
+void Package::addDeliveryAttempt(const DeliveryAttempt& attempt) {
+    deliveryAttempts.push_back(attempt);
+}
+
+// return the package's delivery attempt history
+const vector<DeliveryAttempt>& Package::getDeliveryAttempts() const {
+    return deliveryAttempts;
+}
+
+
 string Package::getPackageInfo() const {
     // Main Package Info
     string message = "================================\n";
@@ -160,6 +172,37 @@ string Package::getPackageInfo() const {
     else {
         message += "No location history recorded.\n";
     }
+
+    // Complete delivery attempt history
+    message += "\n================================\n";
+    message += "      DELIVERY ATTEMPT HISTORY\n";
+    message += "================================\n";
+
+    if (deliveryAttempts.empty()) {
+        message += "No delivery attempts recorded.\n";
+    }
+    else {
+        for (const DeliveryAttempt& attempt : deliveryAttempts) {
+            message += "Attempt #" + std::to_string(attempt.getAttemptID()) + "\n";
+            message += "   Driver ID: " + attempt.getDriverID() + "\n";
+
+            std::time_t time = std::chrono::system_clock::to_time_t(
+                attempt.getAttemptTime()
+            );
+
+            message += "   Time: " + string(std::ctime(&time));
+
+            message += attempt.isSuccessful()
+                ? "   Result: Successful\n"
+                : "   Result: Failed\n";
+
+            if (!attempt.isSuccessful()) {
+                message += "   Failure Reason: " + attempt.getFailureReason() + "\n";
+            }
+        }
+    }
+
+
     return message;
 }
 
