@@ -225,12 +225,6 @@ bool DriverAssignmentManager::recordFailedDelivery(
                 return false;
             }
 
-            // prevent failed delivery attempts from being recorded before the package's scheduled departure time
-            if (attemptTime < assignment.departureTime) {
-                errorMessage = "delivery attempt cannot occur before scheduled departure.";
-                return false;
-            }
-
             return registry.recordFailedDelivery(
                 packageID,
                 driverID,

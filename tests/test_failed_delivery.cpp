@@ -255,30 +255,25 @@ TEST_F(FailedDeliveryTest, RejectsStatusUpdateAfterFailure) {
     EXPECT_EQ(package.getDeliveryAttempts().size(), 1u);
 }
 
-// Verifies that attempts cannot occur before departure.
-TEST_F(FailedDeliveryTest, ValidatesAttemptTime) {
-    auto departureTime = manager.getAssignments()[0].departureTime;
-    auto earlyAttempt = departureTime - std::chrono::minutes(30);
+// Verifies that failed deliveries can be recorded before departure.
+TEST_F(FailedDeliveryTest, AcceptsFailureBeforeDeparture) {
+    auto attemptTime = manager.getAssignments()[0].departureTime
+        - std::chrono::minutes(30);
 
-    EXPECT_FALSE(manager.recordFailedDelivery(
-        "PKG001", "D001", "Recipient unavailable", errorMessage, earlyAttempt
+    ASSERT_TRUE(manager.recordFailedDelivery(
+        "PKG001", "D001", "Driver unavailable",
+        errorMessage, attemptTime
     ));
-    EXPECT_EQ(errorMessage,
-              "delivery attempt cannot occur before scheduled departure.");
 
     const Package& package = registry.getPackages()[0];
-    EXPECT_TRUE(package.getDeliveryAttempts().empty());
-    EXPECT_EQ(package.getCurrentStatus().getStatusMessage(), "Assigned");
 
-    // An attempt exactly at departure time is valid.
-    ASSERT_TRUE(manager.recordFailedDelivery(
-        "PKG001", "D001", "Recipient unavailable", errorMessage, departureTime
-    ));
-    EXPECT_EQ(package.getCurrentStatus().getStatusMessage(), "Delivery Failed");
+    EXPECT_EQ(package.getCurrentStatus().getStatusMessage(),
+              "Delivery Failed");
 
     const auto& attempts = package.getDeliveryAttempts();
+
     ASSERT_EQ(attempts.size(), 1u);
-    EXPECT_EQ(attempts[0].getAttemptTime(), departureTime);
+    EXPECT_EQ(attempts[0].getAttemptTime(), attemptTime);
 }
 
 // Verifies that rescheduling considers the most recent failed attempt.
