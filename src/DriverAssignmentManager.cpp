@@ -240,66 +240,81 @@ bool DriverAssignmentManager::recordFailedDelivery(
 }
 
 
-// Reschedules a failed delivery for the assigned driver's next departure.
+// Reschedules a failed delivery with best available driver and earliest departure time after the last failed attempt.
 bool DriverAssignmentManager::reattemptDelivery(
     const string& packageID,
     string& errorMessage,
     std::chrono::system_clock::time_point now
 ) {
-    if (registry.getIndex(packageID) == -1) {
+    int index = registry.getIndex(packageID);
+
+    if (index == -1) {
         errorMessage = "package not found.";
         return false;
     }
+
+    const Package& package = registry.getPackages()[index];
 
     for (DriverAssignment& assignment : assignments) {
         if (assignment.packageID != packageID) {
             continue;
         }
 
+        // ensure the new departure is after the most recent failed attempt
+        auto earliestTime = now;
+        const auto& attempts = package.getDeliveryAttempts();
+        
+        if (!attempts.empty() && earliestTime <= attempts.back().getAttemptTime()) {
+            earliestTime = attempts.back().getAttemptTime() + std::chrono::seconds(1);
+        }
+
+        const Driver* bestDriver = nullptr;
+        std::chrono::system_clock::time_point bestDeparture;
+
+
         for (const Driver& driver : drivers) {
-            if (driver.getDriverID() != assignment.driverID) {
+            if (!driver.servesArea(package.getDestination())) {
                 continue;
             }
 
-            // prevent rescheduling the package for same delivery trip
-            auto earliestTime = now;
+            auto driverEarliestTime = earliestTime;
 
-            if (earliestTime <= assignment.departureTime) {
-                earliestTime = assignment.departureTime + std::chrono::seconds(1);
+            // prevent reassigning the package to same delivery trip
+            if (driver.getDriverID() == assignment.driverID &&
+                driverEarliestTime <= assignment.departureTime) {
+                driverEarliestTime = assignment.departureTime + std::chrono::seconds(1);
             }
 
-            // ensures the new departure is after the most recent failed attempt
-            const Package& package = registry.getPackages()[registry.getIndex(packageID)];
-            const auto& attempts = package.getDeliveryAttempts();
-
-            if (!attempts.empty() && earliestTime <= attempts.back().getAttemptTime()) {
-                earliestTime = attempts.back().getAttemptTime() + std::chrono::seconds(1);
-            }
-
-            std::chrono::system_clock::time_point nextDeparture;
+            std::chrono::system_clock::time_point departure;
 
             try {
-                nextDeparture = driver.getNextDeparture(earliestTime);
+                departure = driver.getNextDeparture(driverEarliestTime);
             } catch (const std::runtime_error& error) {
                 errorMessage = error.what();
                 return false;
             }
 
-            // update the package status before rescheduling its assignment
-            if (!registry.resolveFailedDelivery(
-                packageID, "Assigned", errorMessage
-            )) {
-                return false;
+            if (bestDriver == nullptr || departure < bestDeparture) {
+                bestDriver = &driver;
+                bestDeparture = departure;
             }
-
-            assignment.departureTime = nextDeparture;
-
-            errorMessage.clear();
-            return true;
         }
 
-        errorMessage = "assigned driver not found.";
-        return false;
+        if (bestDriver == nullptr) {
+            errorMessage = "no driver serves this delivery area.";
+            return false;
+        }
+
+        // update package status and existing driver assignment
+        if (!registry.resolveFailedDelivery(packageID, "Assigned", errorMessage)) {
+            return false;
+        }
+
+        assignment.driverID = bestDriver->getDriverID();
+        assignment.departureTime = bestDeparture;
+
+        errorMessage.clear();
+        return true;
     }
 
     errorMessage = "package has not been assigned.";

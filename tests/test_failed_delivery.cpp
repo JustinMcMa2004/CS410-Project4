@@ -64,6 +64,23 @@ protected:
 
 TESTS
 
+- Recording and displaying failed deliveries
+- Rejecting empty or blank failure reasons
+- Rejecting incorrect drivers and unassigned packages
+- Rejecting duplicate failed deliveries
+- Reattempting failed deliveries
+- Recording multiple failed attempts
+- Cancelling failed deliveries
+- Preventing invalid status updates
+- Recording failures before scheduled departure
+- Rescheduling after the latest failed attempt
+- Rejecting unknown packages
+- Rejecting resolutions without a failed delivery
+- Recording failures while out for delivery
+- Rejecting failures after successful delivery
+- Maintaining delivery order after rescheduling
+- Reassigning failed deliveries to the best available driver
+
 */
 
 // Verifies that a failed delivery is recorded and displayed correctly.
@@ -215,7 +232,7 @@ TEST_F(FailedDeliveryTest, CancelsFailedDelivery) {
         "PKG001", "Out for Delivery", errorMessage
     ));
     EXPECT_EQ(errorMessage,
-              "package cannot be updated through regular status updates.");
+              "package cannot be updated through regular status updates due to a previous failed delivery.");
 
     EXPECT_FALSE(manager.assignPackage("PKG001", errorMessage, attemptTime));
     EXPECT_EQ(errorMessage, "package already assigned.");
@@ -248,7 +265,7 @@ TEST_F(FailedDeliveryTest, RejectsStatusUpdateAfterFailure) {
         "PKG001", "Delivered", errorMessage
     ));
     EXPECT_EQ(errorMessage,
-              "package cannot be updated through regular status updates.");
+              "package cannot be updated through regular status updates due to a previous failed delivery.");
 
     const Package& package = registry.getPackages()[0];
     EXPECT_EQ(package.getCurrentStatus().getStatusMessage(), "Delivery Failed");
@@ -390,4 +407,44 @@ TEST_F(FailedDeliveryTest, MaintainsDeliveryOrderAfterReattempt) {
     ASSERT_EQ(assignedPackages.size(), 2u);
     EXPECT_EQ(assignedPackages[0].packageID, "PKG002");
     EXPECT_EQ(assignedPackages[1].packageID, "PKG001");
+}
+
+
+// Verifies that a failed delivery is reassigned to the best available driver.
+TEST_F(FailedDeliveryTest, ReassignsToBetterDriver) {
+    ASSERT_TRUE(manager.addDriver(
+        Driver("D002", "Boston", "MA", 11, 0)
+    ));
+
+    auto attemptTime = getValidAttemptTime();
+
+    ASSERT_TRUE(manager.recordFailedDelivery(
+        "PKG001", "D001", "Driver unavailable",
+        errorMessage, attemptTime
+    ));
+
+    ASSERT_TRUE(manager.reattemptDelivery(
+        "PKG001", errorMessage, attemptTime
+    ));
+
+    // Verify the package is reassigned to the better driver.
+    const auto& assignments = manager.getAssignments();
+
+    ASSERT_EQ(assignments.size(), 1u);
+    EXPECT_EQ(assignments[0].driverID, "D002");
+    EXPECT_EQ(assignments[0].departureTime, makeTestTime(15, 11, 0));
+
+    // Verify the original failed attempt is preserved.
+    const Package& package = registry.getPackages()[0];
+
+    EXPECT_EQ(package.getCurrentStatus().getStatusMessage(), "Assigned");
+
+    const auto& attempts = package.getDeliveryAttempts();
+
+    ASSERT_EQ(attempts.size(), 1u);
+    EXPECT_EQ(attempts[0].getDriverID(), "D001");
+
+    // Verify the package appears in the correct driver's delivery list.
+    EXPECT_TRUE(manager.getAssignedPackages("D001").empty());
+    EXPECT_EQ(manager.getAssignedPackages("D002").size(), 1u);
 }

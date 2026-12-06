@@ -85,7 +85,7 @@ bool PackageRegistry::updatePackageStatus(
     string currentStatus = packages[index].getCurrentStatus().getStatusMessage();
 
     if (currentStatus == "Delivery Failed" || currentStatus == "Cancelled") {
-        errorMessage = "package cannot be updated through regular status updates.";
+        errorMessage = "package cannot be updated through regular status updates due to a previous failed delivery.";
         return false;
     }
 
