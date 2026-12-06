@@ -167,7 +167,11 @@ vector<DriverAssignment> DriverAssignmentManager::getAssignedPackages(
 
         const Package& package = registry.getPackages()[index];
 
-        if (package.isDelivered()) {
+        string status = package.getCurrentStatus().getStatusMessage();
+
+        if (package.isDelivered() ||
+            status == "Delivery Failed" ||
+            status == "Cancelled") {
             continue;
         }
 
@@ -197,4 +201,132 @@ vector<DriverAssignment> DriverAssignmentManager::getAssignedPackages(
     }
 
     return assignedPackages;
+}
+
+
+// verify driver is assigned to package, then record failed delivery attempt in package's history
+bool DriverAssignmentManager::recordFailedDelivery(
+    const string& packageID,
+    const string& driverID,
+    const string& failureReason,
+    string& errorMessage,
+    std::chrono::system_clock::time_point attemptTime
+) {
+    if (registry.getIndex(packageID) == -1) {
+        errorMessage = "package not found.";
+        return false;
+    }
+
+    // verify that the package is assigned to that specific driver.
+    for (const DriverAssignment& assignment : assignments) {
+        if (assignment.packageID == packageID) {
+            if (assignment.driverID != driverID) {
+                errorMessage = "package is not assigned to this driver.";
+                return false;
+            }
+
+            return registry.recordFailedDelivery(
+                packageID,
+                driverID,
+                failureReason,
+                errorMessage,
+                attemptTime
+            );
+        }
+    }
+
+    errorMessage = "package has not been assigned.";
+    return false;
+}
+
+
+// Reschedules a failed delivery with best available driver and earliest departure time after the last failed attempt.
+bool DriverAssignmentManager::reattemptDelivery(
+    const string& packageID,
+    string& errorMessage,
+    std::chrono::system_clock::time_point now
+) {
+    int index = registry.getIndex(packageID);
+
+    if (index == -1) {
+        errorMessage = "package not found.";
+        return false;
+    }
+
+    const Package& package = registry.getPackages()[index];
+
+    for (DriverAssignment& assignment : assignments) {
+        if (assignment.packageID != packageID) {
+            continue;
+        }
+
+        // ensure the new departure is after the most recent failed attempt
+        auto earliestTime = now;
+        const auto& attempts = package.getDeliveryAttempts();
+        
+        if (!attempts.empty() && earliestTime <= attempts.back().getAttemptTime()) {
+            earliestTime = attempts.back().getAttemptTime() + std::chrono::seconds(1);
+        }
+
+        const Driver* bestDriver = nullptr;
+        std::chrono::system_clock::time_point bestDeparture;
+
+
+        for (const Driver& driver : drivers) {
+            if (!driver.servesArea(package.getDestination())) {
+                continue;
+            }
+
+            auto driverEarliestTime = earliestTime;
+
+            // prevent reassigning the package to same delivery trip
+            if (driver.getDriverID() == assignment.driverID &&
+                driverEarliestTime <= assignment.departureTime) {
+                driverEarliestTime = assignment.departureTime + std::chrono::seconds(1);
+            }
+
+            std::chrono::system_clock::time_point departure;
+
+            try {
+                departure = driver.getNextDeparture(driverEarliestTime);
+            } catch (const std::runtime_error& error) {
+                errorMessage = error.what();
+                return false;
+            }
+
+            if (bestDriver == nullptr || departure < bestDeparture) {
+                bestDriver = &driver;
+                bestDeparture = departure;
+            }
+        }
+
+        if (bestDriver == nullptr) {
+            errorMessage = "no driver serves this delivery area.";
+            return false;
+        }
+
+        // update package status and existing driver assignment
+        if (!registry.resolveFailedDelivery(packageID, "Assigned", errorMessage)) {
+            return false;
+        }
+
+        assignment.driverID = bestDriver->getDriverID();
+        assignment.departureTime = bestDeparture;
+
+        errorMessage.clear();
+        return true;
+    }
+
+    errorMessage = "package has not been assigned.";
+    return false;
+}
+
+// Cancels a failed delivery
+bool DriverAssignmentManager::cancelDelivery(
+    const string& packageID,
+    string& errorMessage
+) {
+    return registry.resolveFailedDelivery(
+        packageID, "Cancelled", errorMessage
+    );
 }
