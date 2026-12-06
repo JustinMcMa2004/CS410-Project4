@@ -25,6 +25,8 @@ add_library(product
     src/Driver.cpp
     src/DriverAssignmentManager.cpp
     src/DeliveryAttempt.cpp
+    src/Admin.cpp
+    src/AdminRegistry.cpp
 )
 
 target_include_directories(product
@@ -51,6 +53,7 @@ add_executable(product_tests
     tests/test_package_status_update.cpp
     tests/test_delivery_order.cpp
     tests/test_failed_delivery.cpp
+    tests/test_staff_clearance.cpp
 )
 
 target_link_libraries(product_tests

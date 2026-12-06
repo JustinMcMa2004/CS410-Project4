@@ -128,3 +128,24 @@ std::chrono::system_clock::time_point Driver::getNextDeparture(
 
     return nextDeparture;
 }
+
+// Accesses the inforation of a driver and returns it in a string.
+string Driver::getInformation() const {
+    string message = "================================\n";
+    message += "       Employee Information\n";
+    message += "================================\n";
+    message += "ID: ";
+    message += driverID;
+    message += "\nRole: Delivery driver";
+    message += "\nDelivery state: ";
+    message += deliveryState;
+    message += "\nDelivery city: ";
+    message += deliveryCity;
+    message += "\nDeparture time: ";
+    if (departureHour < 10) message += "0";
+    message += std::to_string(departureHour);
+    message += ":";
+    if (departureMinute < 10) message += "0";
+    message += std::to_string(departureMinute);
+    return message; 
+}

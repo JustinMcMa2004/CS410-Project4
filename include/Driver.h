@@ -42,6 +42,8 @@ public:
         std::chrono::system_clock::time_point earliestTime
     ) const;
 
+    // Accesses the inforation of a driver and returns it in a string.
+    string getInformation() const; 
 };
 
 #endif
