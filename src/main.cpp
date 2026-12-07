@@ -78,7 +78,7 @@ int main() {
             if (userID == "") return 0;
             index = adminRegistry.getAdmin(userID);
             if (index != -1) {
-                if (adminRegistry.getAdmins()[index].getisSystemAdmin()) maxPermissions = 8;
+                if (adminRegistry.getAdmins()[index].getIsSystemAdmin()) maxPermissions = 8;
                 else maxPermissions = 6;
                 break;
             }
@@ -125,17 +125,17 @@ int main() {
             }
             else {
                 vector<DriverAssignment> viewableAssignments = manager.getAssignedPackages(userID); 
+                std::string message = "Invalid tracking ID, Package does not exist, or you do not have permission to view this Package.";
+                int index = -1;
                 for (DriverAssignment assignment : viewableAssignments) {
                     if (assignment.packageID == id) {
-                        int index = registry.getIndex(id);
-                        std::string message;
-                        if (index == -1) message = "Invalid Tracking ID or Package does not exist.";
+                        index = registry.getIndex(id);
+                        if (index == -1) continue; 
                         else message = registry.getPackages()[index].getPackageInfo();
-                        std::cout << message << std::endl;
                         break;
                     } 
                 }
-                std::cout << "Invalid tracking ID, Package does not exist, or you do not have permission to view this Package." << std::endl;
+                std::cout << message << std::endl;
             }
         }
 

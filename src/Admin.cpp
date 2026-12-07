@@ -13,7 +13,7 @@ Admin::Admin(
 
 // Accessors
 string Admin::getAdminID() const {return adminID;}
-bool Admin::getisSystemAdmin() const {return isSystemAdmin;}
+bool Admin::getIsSystemAdmin() const {return isSystemAdmin;}
 
 // Mutator
 void Admin::changeRoles() {isSystemAdmin = !isSystemAdmin;}

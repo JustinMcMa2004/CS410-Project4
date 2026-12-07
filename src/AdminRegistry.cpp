@@ -39,7 +39,7 @@ bool AdminRegistry::registerAdmin(const Admin& admin, string& errorMessage) {
     }
 
     admins.push_back(admin);
-    errorMessage = "Admin sucessfully registered.";
+    errorMessage = "Admin successfully registered.";
     return true; 
 }
 
@@ -51,8 +51,8 @@ bool AdminRegistry::changeAdminRoles(const string& adminID, string& errorMessage
         return false; 
     }
     admins[index].changeRoles();
-    errorMessage = "Employee role sucessfully modifed. This employee is now ";
-    if (admins[index].getisSystemAdmin()) errorMessage += "a system administrator.";
+    errorMessage = "Employee role successfully modified. This employee is now ";
+    if (admins[index].getIsSystemAdmin()) errorMessage += "a system administrator.";
     else errorMessage += "an administrator.";
     return true; 
 }

@@ -17,7 +17,7 @@ public:
 
 // Accessors
 string getAdminID() const; 
-bool getisSystemAdmin() const;
+bool getIsSystemAdmin() const;
 
 // Mutator
 void changeRoles();

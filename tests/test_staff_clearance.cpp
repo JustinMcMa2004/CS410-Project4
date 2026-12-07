@@ -65,9 +65,9 @@ TEST(StaffClearanceTest, ChangeStaffClearance) {
     adminRegistry.changeAdminRoles("AS0001", errorMessage);
     adminRegistry.changeAdminRoles("AS0002", errorMessage);
     adminRegistry.changeAdminRoles("AS0003", errorMessage);
-    EXPECT_FALSE(adminRegistry.getAdmins()[0].getisSystemAdmin());
-    EXPECT_TRUE(adminRegistry.getAdmins()[1].getisSystemAdmin());
-    EXPECT_FALSE(adminRegistry.getAdmins()[2].getisSystemAdmin());
+    EXPECT_FALSE(adminRegistry.getAdmins()[0].getIsSystemAdmin());
+    EXPECT_TRUE(adminRegistry.getAdmins()[1].getIsSystemAdmin());
+    EXPECT_FALSE(adminRegistry.getAdmins()[2].getIsSystemAdmin());
 }
 
 // Test that the proper information is displayed when an employee is searched for. 
