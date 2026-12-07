@@ -297,42 +297,52 @@ The program's interactive menu can also be tested manually using the steps in th
 
 ## Using the Application
 
-The program opens with this menu.
+If there is no preexisting admin data found on the device, the program opens with this menu. 
+
+```
+No preexisting data found.
+To get started, create your system admim ID. 
+ID: 
+```
+
+Enter a nonempty string that will represent the ID of a new system administrator and then type enter. You will then be presented the main menu. 
+
+If there is preexisting admin data found on the device, the program opens with this menu. 
+
+```
+Type your id to login. Type nothing to exit the program.
+ID: 
+```
+Enter a nonempty string of an existing employee ID and then type enter. If the ID exists you will be logged in as that employee. If it does not exist then you will be asked to type an existing ID. If an empty string is entered, the program closes. 
+
+After logging in or registering the first system administrator, the program opens the main menu. 
 
 ```text
 Package Management System
-6. View assigned packages and delivery order
-5. Assign package to driver
-4. Add delivery driver
-3. Update package status
-2. View existing package
-1. Register package
+8. Change administrative permissions
+7. Add employee
+6. Lookup employee
+5. Register package
+4. Assign package to driver
+3. View assigned packages and delivery order
+2. Update package status
+1. View existing package
 0. Exit
-Choice:
 ```
 
-Enter a menu number and press Enter. After each successful operation, the menu appears again. The system starts empty and keeps packages, drivers, and assignment records in memory for the current session. Choose `0` to exit.
+This menu differs depending on your permissions. If you are logged in as a system administrator you have access to every option. As a administrator you have access up to option 6 and as a delivery driver you have access up to option 3. 
 
-### Register a Package
-
-Choose `1` and enter each value on its own line.
-
-1. Enter a unique tracking ID and the recipient's name.
-2. Enter the destination street address, apartment, city, state, and ZIP code. Press Enter at the apartment prompt to leave it blank. The ZIP code is read as text, so a leading zero is preserved.
-3. Enter the initial package location, including the facility name, city, state, and ZIP code.
-4. Enter the length, width, and height in inches, then the weight in pounds. Each measurement must be a positive, finite number. The program repeats the measurement prompt if the input is invalid.
-
-Successful registration prints the tracking ID, the initial status (`Registered`), and the total number of packages in the session. A duplicate ID or missing required text causes registration to fail and returns you to the menu.
+To use the main menu, enter a menu number and press Enter. After each successful operation, the menu appears again. The system starts empty and keeps packages, drivers, and assignment records in memory for the current session. Choose `0` to exit.
 
 ### Look Up a Package by Tracking ID
 
-Choose `2` and enter the tracking ID used during registration. The lookup is case-sensitive. A match displays the package information, including the recipient, destination, tracking ID, dimensions, weight, signature and fragile flags, current location, and status information. Packages registered through this menu default both flags to `No`.
+Choose `1` and enter the tracking ID used during registration. The lookup is case-sensitive. A match displays the package information, including the recipient, destination, tracking ID, dimensions, weight, signature and fragile flags, current location, and status information. Packages registered through this menu default both flags to `No`. If you search while logged in as a delivery driver, you can only see packages that are assigned to you. 
 
-If there is no match in the current session, the program displays `Invalid Tracking ID or Package does not exist.`
+As a system administrator or administrator, if there is no match in the current session, the program displays `Invalid Tracking ID or Package does not exist.` As a delivery driver if there is no match in the current session, the program displays `Invalid tracking ID, Package does not exist, or you do not have permission to view this Package.`
 
 ### Update Package Status
 
-Choose `3` and enter the tracking ID of a registered package.
+Choose `2` and enter the tracking ID of a registered package. As a delivery driver, you can only update packages assigned to you. 
 
 The system displays the current status and the available status options:
 
@@ -345,39 +355,13 @@ The system displays the current status and the available status options:
 
 Select a new status. The system records the updated status and its timestamp in the package's status history.
 
-The `Assigned` status is added automatically when a package is successfully assigned to a driver through option `5`.
+The `Assigned` status is added automatically when a package is successfully assigned to a driver through option `4`.
 
-If the package does not exist, the program displays `Package not found.` If an invalid status option is selected, the program displays `Invalid status selection.`
-
-### Add a Delivery Driver
-
-Choose `4` and enter each value on its own line.
-
-1. Enter a unique driver ID.
-2. Enter the delivery city.
-3. Enter the delivery state.
-4. Enter the departure hour (0–23).
-5. Enter the departure minute (0–59).
-
-Successful registration displays `Driver added successfully!`
-
-Duplicate driver IDs and invalid driver information are rejected.
-
-### Assign a Package to a Driver
-
-Choose `5` and enter the tracking ID of a registered package.
-
-The package must have the `Ready to be Delivered` status and must not already be assigned to a driver.
-
-The system automatically selects a driver who serves the package's destination city and state and has the earliest available departure time based on the current assignment time and the package's intake time.
-
-Successful assignment displays the tracking ID, assigned driver ID, and scheduled departure time. The package status is updated to `Assigned`.
-
-If no registered driver serves the destination area, the assignment fails and an error message is displayed.
+As a system administrator or administrator, if the package does not exist, the program displays `Package not found.` As a delivery driver, if the package does not exist or you do not have permission to see it, the program displays `Invalid tracking ID, Package does not exist, or you do not have permission to view this Package.` If an invalid status option is selected, the program displays `Invalid status selection.`
 
 ### View Assigned Packages and Delivery Order
 
-Choose `6` and enter a registered driver ID.
+Choose `3` and enter a registered driver ID. If you are logged in a delivery driver, your driver ID is automatically used. 
 
 Packages with the `Delivered` status are excluded from the delivery order. Only remaining deliveries are displayed.
 
@@ -423,3 +407,68 @@ Driver not found.
 ```
 
 The planned delivery order is based on ZIP code sorting rather than actual driving distance or route optimization. Viewing assigned packages does not modify the original assignment records.
+
+### Assign a Package to a Driver
+
+Choose `4` and enter the tracking ID of a registered package.
+
+The package must have the `Ready to be Delivered` status and must not already be assigned to a driver.
+
+The system automatically selects a driver who serves the package's destination city and state and has the earliest available departure time based on the current assignment time and the package's intake time.
+
+Successful assignment displays the tracking ID, assigned driver ID, and scheduled departure time. The package status is updated to `Assigned`.
+
+If no registered driver serves the destination area, the assignment fails and an error message is displayed.
+
+### Register a Package
+
+Choose `5` and enter each value on its own line.
+
+1. Enter a unique tracking ID and the recipient's name.
+2. Enter the destination street address, apartment, city, state, and ZIP code. Press Enter at the apartment prompt to leave it blank. The ZIP code is read as text, so a leading zero is preserved.
+3. Enter the initial package location, including the facility name, city, state, and ZIP code.
+4. Enter the length, width, and height in inches, then the weight in pounds. Each measurement must be a positive, finite number. The program repeats the measurement prompt if the input is invalid.
+
+Successful registration prints the tracking ID, the initial status (`Registered`), and the total number of packages in the session. A duplicate ID or missing required text causes registration to fail and returns you to the menu.
+
+### Lookup an employee
+
+Choose `6` and enter the ID of any employee. The lookup is case-sensitive. A match with any type of employee display their ID and their role in the company. A match with a delivery driver will also display their delivery city, state, and the time they departure. 
+
+If there is no match in the current session, the program displays `No employee found with matching ID.`
+
+### Add an Employee
+
+Choose `7` and you are presented with the following question. 
+
+```
+What type of employee would like to add?
+2. Delivery Driver
+1. Administrator
+0. System Administrator
+Choice:
+```
+
+Selecting `0` will ask you to enter a unique admin ID to create a new system administrator. 
+Selecting `1` will ask you to enter a unique admin ID to create a new administrator. 
+Selecting `2` will ask you for the following information to create a new delivery driver:
+1. Enter a unique driver ID.
+2. Enter the delivery city.
+3. Enter the delivery state.
+4. Enter the departure hour (0–23).
+5. Enter the departure minute (0–59).
+
+Successful administrator or system administrator registration displays `Admin successfully registered.`
+Successful delivery driver registration displays `Driver added successfully!`
+
+Duplicate IDs from any employee and invalid employee information are rejected.
+
+### Change an Employee's Administrative Permissions
+
+Choose `8` and enter the ID of an administrative employee. The lookup is case-sensitive. A match with an administrative employee will change their administrative positions to be the opposite of their current role. Therefore, if the searched employee is a system administrator they will be turned into an administrator and vice versa. 
+
+Successful change in permissions displays `Employee role successfully modified. This employee is now a system administrator.` or `Employee role successfully modified. This employee is now an administrator.` depending on the new role of the employee. 
+
+If there is no match in the current session, the program displays `Admin could not be found.`
+
+You cannot change your own permissions. 
