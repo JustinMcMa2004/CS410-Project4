@@ -59,7 +59,7 @@ int main() {
     // manager.addDriver(Driver("D00001", "Boston", "MA", 8, 0)); // Used to test the else statement. maxPermissions = 3.
     if (adminRegistry.getAdmins().size() == 0) {
         std::string errorMessage;
-        std::cout << "No prexisting data found." << std::endl;
+        std::cout << "No preexisting data found." << std::endl;
         std::cout << "To get started, create your system admim ID. " << std::endl;
         while (adminRegistry.getAdmins().size() == 0) {
             readText("ID: ", userID);
