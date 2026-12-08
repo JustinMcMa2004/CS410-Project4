@@ -5,6 +5,7 @@
 #include "PackageRegistry.h"
 #include "DriverAssignmentManager.h"
 #include "AdminRegistry.h"
+#include "DatabaseManager.h"
 
 #include <ctime>
 
@@ -48,9 +49,32 @@ bool readPositiveInt(const std::string& prompt, int& value) {
 
 }
 int main() {
+    DatabaseManager databaseManager;
+    std::string databaseError;
+    if (!databaseManager.initialize(databaseError)) {
+        std::cerr << "Database initialization failed: "
+                  << databaseError << '\n';
+        return 1;
+    }
+
     PackageRegistry registry;
     DriverAssignmentManager manager(registry);
     AdminRegistry adminRegistry;
+    if (!databaseManager.loadAll(registry, manager, adminRegistry, databaseError)) {
+        std::cerr << "Could not load saved data: " << databaseError << '\n';
+        return 1;
+    }
+
+    const auto persistChanges = [&]() {
+        if (!databaseManager.saveAll(
+                registry, manager, adminRegistry, databaseError
+            )) {
+            std::cerr << "Could not save data: " << databaseError << '\n';
+            return false;
+        }
+        return true;
+    };
+
     std::string userID;
     int maxPermissions;
     // std::string test;
@@ -62,11 +86,16 @@ int main() {
         std::cout << "No preexisting data found." << std::endl;
         std::cout << "To get started, create your system admim ID. " << std::endl;
         while (adminRegistry.getAdmins().size() == 0) {
-            readText("ID: ", userID);
-            // Impossbile check for now, but is here in case existing driver info is passed into the program, but no existing admin info exist. 
-            if (manager.hasDriver(userID)) {std::cout << "An employee with a matching id already exists." << std::endl;}
-            adminRegistry.registerAdmin(Admin(userID, true), errorMessage);
+            if (!readText("ID: ", userID)) return 0;
+            if (manager.hasDriver(userID)) {
+                std::cout << "An employee with a matching ID already exists."
+                          << std::endl;
+                continue;
+            }
+            const bool registered =
+                adminRegistry.registerAdmin(Admin(userID, true), errorMessage);
             std::cout << errorMessage << std::endl;
+            if (registered && !persistChanges()) return 1;
         }
         maxPermissions = 8;
     }
@@ -74,7 +103,7 @@ int main() {
         int index = -1;
         std::cout << "Type your id to login. Type nothing to exit the program." << std::endl;
         while (index == -1) {
-            readText("ID: ", userID);
+            if (!readText("ID: ", userID)) return 0;
             if (userID == "") return 0;
             index = adminRegistry.getAdmin(userID);
             if (index != -1) {
@@ -185,6 +214,7 @@ int main() {
 
                 if (statusChoice == "1") {
                     if (manager.reattemptDelivery(id, errorMessage)) {
+                        if (!persistChanges()) return 1;
                         std::cout << "Delivery rescheduled successfully!\n";
                     }
                     else {
@@ -194,6 +224,7 @@ int main() {
                 }
                 else if (statusChoice == "2") {
                     if (manager.cancelDelivery(id, errorMessage)) {
+                        if (!persistChanges()) return 1;
                         std::cout << "Delivery cancelled successfully!\n";
                     }
                     else {
@@ -242,6 +273,7 @@ int main() {
                 if (manager.recordFailedDelivery(
                     id, driverID, failureReason, errorMessage
                 )) {
+                    if (!persistChanges()) return 1;
                     std::cout << "Failed delivery recorded successfully!\n";
                 }
                 else {
@@ -257,6 +289,7 @@ int main() {
             }
 
             if (registry.updatePackageStatus(id, newStatus, errorMessage)) {
+                if (!persistChanges()) return 1;
                 std::cout << "Status updated successfully!\n"
                           << "Tracking ID: " << id << "\n"
                           << "Current Status: " << newStatus << "\n";
@@ -328,6 +361,7 @@ int main() {
             if (!readText("Enter Tracking ID: ", packageID)) break;
 
             if (manager.assignPackage(packageID, errorMessage)) {
+                if (!persistChanges()) return 1;
 
                 const DriverAssignment& assignment = manager.getAssignments().back();
 
@@ -372,6 +406,7 @@ int main() {
             
             // Register the package and display the result.
             if (registry.registerPackage(package, error)) {
+                if (!persistChanges()) return 1;
                 std::cout << "Registered package: " << package.getPackageID()
                         << "\nStatus: " << package.getCurrentStatus().getStatusMessage()
                         << "\nTotal packages: " << registry.getPackages().size() << '\n';
@@ -423,6 +458,7 @@ int main() {
                 Driver driver(driverID, city, state, hour, minute);
 
                 if (manager.addDriver(driver)) { // addDriver uses driver.isValid() to check if the driver is valid and returns false if not
+                    if (!persistChanges()) return 1;
                     std::cout << "Driver added successfully!\n";
                 } else {
                     std::cout << "Failed to add driver: Invalid driver information or Driver ID already exists.\n";
@@ -435,8 +471,10 @@ int main() {
                     std::cout << "An employee with this ID already exists." << std::endl;
                     continue;
                 }
-                adminRegistry.registerAdmin(Admin(adminID, false), errorMessage);
+                const bool registered =
+                    adminRegistry.registerAdmin(Admin(adminID, false), errorMessage);
                 std::cout << errorMessage << std::endl;
+                if (registered && !persistChanges()) return 1;
             }
             if (employeeType == 0) {
                 std::string adminID, errorMessage;
@@ -445,8 +483,10 @@ int main() {
                     std::cout << "An employee with this ID already exists." << std::endl;
                     continue;
                 }
-                adminRegistry.registerAdmin(Admin(adminID, true), errorMessage);
+                const bool registered =
+                    adminRegistry.registerAdmin(Admin(adminID, true), errorMessage);
                 std::cout << errorMessage << std::endl;
+                if (registered && !persistChanges()) return 1;
             }
         }
         if (choice == 8) {
@@ -457,8 +497,9 @@ int main() {
                 std::cout << "You cannot change your own permissions." << std::endl;
                 continue;
             }
-            adminRegistry.changeAdminRoles(id, errorMessage);
+            const bool changed = adminRegistry.changeAdminRoles(id, errorMessage);
             std::cout << errorMessage << std::endl;
+            if (changed && !persistChanges()) return 1;
         }
     }
     return 0;

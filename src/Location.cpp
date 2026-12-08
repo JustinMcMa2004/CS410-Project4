@@ -39,3 +39,11 @@ string Location::getState() const {
 string Location::getZipCode() const {
     return zipCode;
 }
+
+string Location::getAddress() const {
+    return address;
+}
+
+string Location::getApartment() const {
+    return apartment;
+}

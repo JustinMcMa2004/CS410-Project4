@@ -7,6 +7,8 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+find_package(SQLite3 REQUIRED)
+
 include(FetchContent)
 
 FetchContent_Declare(
@@ -17,6 +19,8 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(googletest)
 
 add_library(product
+    src/Database.cpp
+    src/DatabaseManager.cpp
     src/Product.cpp
     src/Location.cpp
     src/Status.cpp 
@@ -31,6 +35,10 @@ add_library(product
 
 target_include_directories(product
     PUBLIC include
+)
+
+target_link_libraries(product
+    PUBLIC SQLite::SQLite3
 )
 
 add_executable(MyProject
@@ -54,6 +62,7 @@ add_executable(product_tests
     tests/test_delivery_order.cpp
     tests/test_failed_delivery.cpp
     tests/test_staff_clearance.cpp
+    tests/test_database_manager.cpp
 )
 
 target_link_libraries(product_tests

@@ -27,6 +27,7 @@ public:
     DriverAssignmentManager(PackageRegistry& registry);
 
     bool addDriver(const Driver& driver);
+    bool restoreAssignment(const DriverAssignment& assignment);
 
     bool assignPackage(const string& packageID, string& errorMessage, std::chrono::system_clock::time_point now = std::chrono::system_clock::now());
 

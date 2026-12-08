@@ -28,6 +28,24 @@ bool DriverAssignmentManager::addDriver(const Driver& driver) {
     return true;
 }
 
+bool DriverAssignmentManager::restoreAssignment(
+    const DriverAssignment& assignment
+) {
+    if (registry.getIndex(assignment.packageID) == -1 ||
+        !hasDriver(assignment.driverID)) {
+        return false;
+    }
+
+    for (const DriverAssignment& existing : assignments) {
+        if (existing.packageID == assignment.packageID) {
+            return false;
+        }
+    }
+
+    assignments.push_back(assignment);
+    return true;
+}
+
 // attempts to assign a registered package to a driver. 
 // will return true if success, or false with an error message
 bool DriverAssignmentManager::assignPackage(

@@ -238,6 +238,7 @@ The `MyProject` executable is built in the `build/` directory, which is generate
 - C++ compiler with C++17 support
 - CMake 3.16 or later
 - A compatible build tool (such as Ninja)
+- SQLite 3 development library and headers
 
 ### Configure the Project
 
@@ -266,6 +267,12 @@ After building, run the executable from the repository root:
 ```bash
 .\build\MyProject.exe
 ```
+
+The application creates `data/delivery.db` relative to the current working
+directory, creating the `data/` directory if needed. It loads saved employees,
+packages, histories, delivery attempts, and assignments at startup, then saves
+the complete application state after each successful change. The database file
+is local application data and is not tracked by Git.
 
 ### Run Automated Tests
 
