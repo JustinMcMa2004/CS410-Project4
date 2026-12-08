@@ -32,6 +32,10 @@ public:
 
 
     const vector<DriverAssignment>& getAssignments() const;
+    const vector<Driver>& getDrivers() const; 
+
+    // Finds the index of a driver with a matching id, returns -1 otherwise. 
+    int getDriver(const string& driverID) const; 
 
     // Check whether a driver is registered.
     bool hasDriver(const string& driverID) const;

@@ -127,6 +127,18 @@ const vector<DriverAssignment>& DriverAssignmentManager::getAssignments() const 
     return assignments;
 }
 
+const vector<Driver>& DriverAssignmentManager::getDrivers() const {
+    return drivers;
+}
+
+// Returns the id of an existing driver. Returns -1 if not found. 
+int DriverAssignmentManager::getDriver(const string& driverID) const {
+    for (int i = 0; i < drivers.size(); i++) {
+        if (drivers[i].getDriverID().compare(driverID) == 0) return i;
+    }
+    return -1;
+}
+
 // Checks whether a driver with the given ID is registered.
 bool DriverAssignmentManager::hasDriver(
     const string& driverID

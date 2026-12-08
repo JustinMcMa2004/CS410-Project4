@@ -4,6 +4,7 @@
 #include <string>
 #include "PackageRegistry.h"
 #include "DriverAssignmentManager.h"
+#include "AdminRegistry.h"
 
 #include <ctime>
 
@@ -49,67 +50,96 @@ bool readPositiveInt(const std::string& prompt, int& value) {
 int main() {
     PackageRegistry registry;
     DriverAssignmentManager manager(registry);
+    AdminRegistry adminRegistry;
+    std::string userID;
+    int maxPermissions;
+    // std::string test;
+    // adminRegistry.registerAdmin(Admin("AS0001", true), test); // Used to test the else statment. maxPermissions = 8.
+    // adminRegistry.registerAdmin(Admin("AS0002", false), test); // Used to test the else statement. maxPermissions = 6.
+    // manager.addDriver(Driver("D00001", "Boston", "MA", 8, 0)); // Used to test the else statement. maxPermissions = 3.
+    if (adminRegistry.getAdmins().size() == 0) {
+        std::string errorMessage;
+        std::cout << "No preexisting data found." << std::endl;
+        std::cout << "To get started, create your system admim ID. " << std::endl;
+        while (adminRegistry.getAdmins().size() == 0) {
+            readText("ID: ", userID);
+            // Impossbile check for now, but is here in case existing driver info is passed into the program, but no existing admin info exist. 
+            if (manager.hasDriver(userID)) {std::cout << "An employee with a matching id already exists." << std::endl;}
+            adminRegistry.registerAdmin(Admin(userID, true), errorMessage);
+            std::cout << errorMessage << std::endl;
+        }
+        maxPermissions = 8;
+    }
+    else {
+        int index = -1;
+        std::cout << "Type your id to login. Type nothing to exit the program." << std::endl;
+        while (index == -1) {
+            readText("ID: ", userID);
+            if (userID == "") return 0;
+            index = adminRegistry.getAdmin(userID);
+            if (index != -1) {
+                if (adminRegistry.getAdmins()[index].getIsSystemAdmin()) maxPermissions = 8;
+                else maxPermissions = 6;
+                break;
+            }
+            index = manager.getDriver(userID);
+            if (index != -1) {
+                maxPermissions = 3;
+                break;
+            }
+            std::cout << "Employee with ID does not exist." << std::endl;
+        }
+    }
 
+    std::string message;
+    if (maxPermissions >= 8) {
+        message += "8. Change administrative permissions\n"; 
+        message += "7. Add employee\n";
+    }
+    if (maxPermissions >= 6) {
+        message += "6. Lookup employee\n"; 
+        message += "5. Register package\n";
+        message += "4. Assign package to driver\n";
+    }
+    message += "3. View assigned packages and delivery order\n"; 
+    message += "2. Update package status\n";
+    message += "1. View existing package\n";
+    message += "0. Exit\nChoice: ";
     std::cout << "Package Management System\n";
     int choice;
-    while (readPositiveInt(
-        "6. View assigned packages and delivery order\n"
-        "5. Assign package to driver\n"
-        "4. Add delivery driver\n"
-        "3. Update package status\n"
-        "2. View existing package\n"
-        "1. Register package\n" 
-        "0. Exit\nChoice: ", choice)) {
-        if (choice > 6 || choice < 0) {
+    while (readPositiveInt(message, choice)) {
+        if (choice > maxPermissions || choice < 0) {
             std::cout << "Please select one of the values listed.\n";
             continue;
         }
         if (choice == 0) break;
         if (choice == 1) {
-            std::string id, recipient, address, apartment, city, state, zip, facility, currentCity, currentState, currentZip;
-            double length, width, height, weight;
-            if (!readText("Tracking ID: ", id) ||
-                !readText("Recipient: ", recipient) ||
-                !readText("Destination Address:\nStreet address: ", address) ||
-                !readText("Apartment (optional): ", apartment) ||
-                !readText("City: ", city) ||
-                !readText("State: ", state) ||
-                !readText("ZIP code: ", zip) ||
-                !readText("Intial Package Location:\nFacility: ", facility) ||
-                !readText("City: ", currentCity) ||
-                !readText("State: ", currentState) ||
-                !readText("ZIP code: ", currentZip) ||
-                !readPositiveDouble("Length (inches): ", length) ||
-                !readPositiveDouble("Width (inches): ", width) ||
-                !readPositiveDouble("Height (inches): ", height) ||
-                !readPositiveDouble("Weight (pounds): ", weight)) break;
-            // Create a package using the provided information.
-            Location destination(address, apartment, city, state, zip);
-            Location initialLocation(facility, "", currentCity, currentState, currentZip);
-            Package package(recipient, destination, id, {length, width, height}, weight, initialLocation);
-            
-            std::string error;
-            
-            // Register the package and display the result.
-            if (registry.registerPackage(package, error)) {
-                std::cout << "Registered package: " << package.getPackageID()
-                        << "\nStatus: " << package.getCurrentStatus().getStatusMessage()
-                        << "\nTotal packages: " << registry.getPackages().size() << '\n';
-            } else {
-                std::cout << "Registration failed: " << error << '\n';
-            }
-        }
-        if (choice == 2) {
             std::string id;
             readText("Tracking ID: ", id);
-            int index = registry.getIndex(id);
-            std::string message;
-            if (index == -1) message = "Invalid Tracking ID or Package does not exist.";
-            else message = registry.getPackages()[index].getPackageInfo();
-            std::cout << message << std::endl;
+            if (maxPermissions >= 6) {
+                int index = registry.getIndex(id);
+                std::string message;
+                if (index == -1) message = "Invalid Tracking ID or Package does not exist.";
+                else message = registry.getPackages()[index].getPackageInfo();
+                std::cout << message << std::endl;
+            }
+            else {
+                vector<DriverAssignment> viewableAssignments = manager.getAssignedPackages(userID); 
+                std::string message = "Invalid tracking ID, Package does not exist, or you do not have permission to view this Package.";
+                int index = -1;
+                for (DriverAssignment assignment : viewableAssignments) {
+                    if (assignment.packageID == id) {
+                        index = registry.getIndex(id);
+                        if (index == -1) continue; 
+                        else message = registry.getPackages()[index].getPackageInfo();
+                        break;
+                    } 
+                }
+                std::cout << message << std::endl;
+            }
         }
 
-        if (choice == 3) {
+        if (choice == 2) {
             std::string id;
             std::string statusChoice;
             std::string newStatus;
@@ -118,10 +148,24 @@ int main() {
             if (!readText("Tracking ID: ", id)) break;
 
             // Find the package by its tracking ID.
-            int index = registry.getIndex(id);
+            int index = -1;
+            if (maxPermissions >= 6) index = registry.getIndex(id);
+            else {
+                vector<DriverAssignment> viewableAssignments = manager.getAssignedPackages(userID); 
+                for (DriverAssignment assignment : viewableAssignments) {
+                    if (assignment.packageID == id) {
+                        index = registry.getIndex(id);
+                        std::string message;
+                        if (index == -1) message = "Invalid Tracking ID or Package does not exist.";
+                        else message = registry.getPackages()[index].getPackageInfo();
+                        std::cout << message << std::endl;
+                        break;
+                    }
+                }
+            }
 
             if (index == -1) {
-                std::cout << "Package not found.\n";
+                std::cout << "Package not found or you do not have permission to view this Package.\n";
                 continue;
             }
 
@@ -222,56 +266,12 @@ int main() {
                           << errorMessage << "\n";
             }
         }
-
-        if (choice == 4) {
-            std::string driverID, city, state;
-            int hour, minute;
-
-            if (!readText("Driver ID: ", driverID) ||
-                !readText("Delivery City: ", city) ||
-                !readText("Delivery State: ", state) ||
-                !readPositiveInt("Departure Hour (0-23): ", hour) ||
-                !readPositiveInt("Departure Minute (0-59): ", minute)) break;
-
-            Driver driver(driverID, city, state, hour, minute);
-
-            if (manager.addDriver(driver)) { // addDriver uses driver.isValid() to check if the driver is valid and returns false if not
-                std::cout << "Driver added successfully!\n";
-            } else {
-                std::cout << "Failed to add driver: Invalid driver information or Driver ID already exists.\n";
-            }
-        }
-
-        if (choice == 5) {
-            std::string packageID;
-            std::string errorMessage;
-
-            if (!readText("Enter Tracking ID: ", packageID)) break;
-
-            if (manager.assignPackage(packageID, errorMessage)) {
-
-                const DriverAssignment& assignment = manager.getAssignments().back();
-
-                std::time_t departure = std::chrono::system_clock::to_time_t(
-                    assignment.departureTime
-                );
-
-                std::cout << "Package assigned successfully!\n";
-                std::cout << "Tracking ID: " << assignment.packageID << "\n";
-                std::cout << "Assigned Driver: " << assignment.driverID << "\n";
-                std::cout << "Scheduled Departure: " << std::ctime(&departure);
-            }
-            else {
-                std::cout << "Assignment failed: " << errorMessage << "\n";
-
-            }
-        }
-
         // Display a driver's assigned packages grouped by departure time and ordered by destination ZIP code.
-        if (choice == 6) {
+        if (choice == 3) {
             std::string driverID;
 
-            if (!readText("Driver ID: ", driverID)) break;
+            if (maxPermissions == 3) driverID = userID;
+            else if (!readText("Driver ID: ", driverID)) break;
 
             if (!manager.hasDriver(driverID)) {
                 std::cout << "Driver not found.\n";
@@ -321,7 +321,145 @@ int main() {
 
             std::cout << "\n";
         }
+        if (choice == 4) {
+            std::string packageID;
+            std::string errorMessage;
 
+            if (!readText("Enter Tracking ID: ", packageID)) break;
+
+            if (manager.assignPackage(packageID, errorMessage)) {
+
+                const DriverAssignment& assignment = manager.getAssignments().back();
+
+                std::time_t departure = std::chrono::system_clock::to_time_t(
+                    assignment.departureTime
+                );
+
+                std::cout << "Package assigned successfully!\n";
+                std::cout << "Tracking ID: " << assignment.packageID << "\n";
+                std::cout << "Assigned Driver: " << assignment.driverID << "\n";
+                std::cout << "Scheduled Departure: " << std::ctime(&departure);
+            }
+            else {
+                std::cout << "Assignment failed: " << errorMessage << "\n";
+
+            }
+        }
+        if (choice == 5) {
+            std::string id, recipient, address, apartment, city, state, zip, facility, currentCity, currentState, currentZip;
+            double length, width, height, weight;
+            if (!readText("Tracking ID: ", id) ||
+                !readText("Recipient: ", recipient) ||
+                !readText("Destination Address:\nStreet address: ", address) ||
+                !readText("Apartment (optional): ", apartment) ||
+                !readText("City: ", city) ||
+                !readText("State: ", state) ||
+                !readText("ZIP code: ", zip) ||
+                !readText("Intial Package Location:\nFacility: ", facility) ||
+                !readText("City: ", currentCity) ||
+                !readText("State: ", currentState) ||
+                !readText("ZIP code: ", currentZip) ||
+                !readPositiveDouble("Length (inches): ", length) ||
+                !readPositiveDouble("Width (inches): ", width) ||
+                !readPositiveDouble("Height (inches): ", height) ||
+                !readPositiveDouble("Weight (pounds): ", weight)) break;
+            // Create a package using the provided information.
+            Location destination(address, apartment, city, state, zip);
+            Location initialLocation(facility, "", currentCity, currentState, currentZip);
+            Package package(recipient, destination, id, {length, width, height}, weight, initialLocation);
+            
+            std::string error;
+            
+            // Register the package and display the result.
+            if (registry.registerPackage(package, error)) {
+                std::cout << "Registered package: " << package.getPackageID()
+                        << "\nStatus: " << package.getCurrentStatus().getStatusMessage()
+                        << "\nTotal packages: " << registry.getPackages().size() << '\n';
+            } else {
+                std::cout << "Registration failed: " << error << '\n';
+            }
+        }
+        if (choice == 6) {
+            std::string id;
+            readText("Employee ID: ", id);
+            int index = adminRegistry.getAdmin(id);
+            if (index != -1) {
+                std::cout << adminRegistry.getAdmins()[index].getInformation() << std::endl;
+                continue;
+            }
+            index = manager.getDriver(id);
+            if (index != -1) {
+                std::cout << manager.getDrivers()[index].getInformation() << std::endl;
+                continue;
+            }
+            std::cout << "No employee found with matching ID." << std::endl;
+        }
+        if (choice == 7) {
+            int employeeType;
+            std::cout << "What type of employee would like to add?" << std::endl;
+            if (!readPositiveInt(
+                "2. Delivery Driver\n"
+                "1. Administrator\n"
+                "0. System Administrator\nChoice: ", 
+                employeeType)) {break;}
+            if (employeeType > 2 || employeeType < 0) {
+                std::cout << "Please select one of the values listed." << std::endl;
+                continue;
+            }
+            if (employeeType == 2) {
+                std::string driverID, city, state;
+                int hour, minute;
+
+                if (!readText("Driver ID: ", driverID) ||
+                    !readText("Delivery City: ", city) ||
+                    !readText("Delivery State: ", state) ||
+                    !readPositiveInt("Departure Hour (0-23): ", hour) ||
+                    !readPositiveInt("Departure Minute (0-59): ", minute)) break;
+
+                    if (adminRegistry.getAdmin(driverID) != -1) {
+                        std::cout << "An employee with this ID already exists." << std::endl;
+                        continue;
+                    }
+                Driver driver(driverID, city, state, hour, minute);
+
+                if (manager.addDriver(driver)) { // addDriver uses driver.isValid() to check if the driver is valid and returns false if not
+                    std::cout << "Driver added successfully!\n";
+                } else {
+                    std::cout << "Failed to add driver: Invalid driver information or Driver ID already exists.\n";
+                }
+            }
+            if (employeeType == 1) {
+                std::string adminID, errorMessage;
+                if (!readText("Admin ID: ", adminID)) break;
+                if (manager.getDriver(adminID) != -1) {
+                    std::cout << "An employee with this ID already exists." << std::endl;
+                    continue;
+                }
+                adminRegistry.registerAdmin(Admin(adminID, false), errorMessage);
+                std::cout << errorMessage << std::endl;
+            }
+            if (employeeType == 0) {
+                std::string adminID, errorMessage;
+                if (!readText("Admin ID: ", adminID)) break;
+                if (manager.getDriver(adminID) != -1) {
+                    std::cout << "An employee with this ID already exists." << std::endl;
+                    continue;
+                }
+                adminRegistry.registerAdmin(Admin(adminID, true), errorMessage);
+                std::cout << errorMessage << std::endl;
+            }
+        }
+        if (choice == 8) {
+            std::string id;
+            std::string errorMessage;
+            readText("Employee ID: ", id);
+            if (id.compare(userID) == 0) {
+                std::cout << "You cannot change your own permissions." << std::endl;
+                continue;
+            }
+            adminRegistry.changeAdminRoles(id, errorMessage);
+            std::cout << errorMessage << std::endl;
+        }
     }
     return 0;
 }
