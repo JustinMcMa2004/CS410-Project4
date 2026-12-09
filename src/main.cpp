@@ -137,6 +137,15 @@ int main() {
     std::cout << "Package Management System\n";
     int choice;
     while (readPositiveInt(message, choice)) {
+        // Reload so this action starts from the latest saved data.
+        registry = PackageRegistry();
+        manager.clear();
+        adminRegistry = AdminRegistry();
+        if (!databaseManager.loadAll(registry, manager, adminRegistry, databaseError)) {
+            std::cerr << "Could not load saved data: " << databaseError << '\n';
+            return 1;
+        }
+
         if (choice > maxPermissions || choice < 0) {
             std::cout << "Please select one of the values listed.\n";
             continue;
@@ -288,8 +297,54 @@ int main() {
                 continue;
             }
 
+            const Package& package = registry.getPackages()[index];
+            Location locationToRecord = package.getCurrentLocation();
+            if (newStatus == "Delivered") {
+                locationToRecord = package.getDestination();
+            } else {
+                std::string locationChoice;
+                if (!readText(
+                        "1. New location\n"
+                        "2. Same location\nChoice: ",
+                        locationChoice
+                    )) {
+                    break;
+                }
+
+                if (locationChoice == "1") {
+                    std::string address, apartment, city, state, zipCode;
+                    if (!readText("Street address: ", address) ||
+                        !readText("Apartment (optional): ", apartment) ||
+                        !readText("City: ", city) ||
+                        !readText("State: ", state) ||
+                        !readText("ZIP code: ", zipCode)) {
+                        break;
+                    }
+
+                    locationToRecord = Location(
+                        address, apartment, city, state, zipCode
+                    );
+                    if (!locationToRecord.isValid()) {
+                        std::cout << "Location must include an address, city, "
+                                     "state, and ZIP code.\n";
+                        continue;
+                    }
+                } else if (locationChoice != "2") {
+                    std::cout << "Invalid location selection.\n";
+                    continue;
+                }
+            }
+
             if (registry.updatePackageStatus(id, newStatus, errorMessage)) {
                 if (!persistChanges()) return 1;
+                if (!databaseManager.appendLocation(
+                        id, locationToRecord, databaseError
+                    )) {
+                    std::cerr << "Status was updated, but could not save "
+                                 "location history: "
+                              << databaseError << '\n';
+                    return 1;
+                }
                 std::cout << "Status updated successfully!\n"
                           << "Tracking ID: " << id << "\n"
                           << "Current Status: " << newStatus << "\n";
@@ -384,16 +439,16 @@ int main() {
             double length, width, height, weight;
             if (!readText("Tracking ID: ", id) ||
                 !readText("Recipient: ", recipient) ||
-                !readText("Destination Address:\nStreet address: ", address) ||
+                !readText("\n====== Destination Address ======\n\nStreet address: ", address) ||
                 !readText("Apartment (optional): ", apartment) ||
                 !readText("City: ", city) ||
                 !readText("State: ", state) ||
                 !readText("ZIP code: ", zip) ||
-                !readText("Intial Package Location:\nFacility: ", facility) ||
+                !readText("\n====== Initial Package Location ======\n\nFacility: ", facility) ||
                 !readText("City: ", currentCity) ||
                 !readText("State: ", currentState) ||
                 !readText("ZIP code: ", currentZip) ||
-                !readPositiveDouble("Length (inches): ", length) ||
+                !readPositiveDouble("\n====== Dimensions ======\n\nLength (inches): ", length) ||
                 !readPositiveDouble("Width (inches): ", width) ||
                 !readPositiveDouble("Height (inches): ", height) ||
                 !readPositiveDouble("Weight (pounds): ", weight)) break;

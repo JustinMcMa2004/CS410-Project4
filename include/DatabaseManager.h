@@ -7,6 +7,7 @@
 
 class AdminRegistry;
 class DriverAssignmentManager;
+class Location;
 class PackageRegistry;
 
 class DatabaseManager {
@@ -27,6 +28,11 @@ public:
         PackageRegistry& packages,
         DriverAssignmentManager& assignments,
         AdminRegistry& admins,
+        std::string& errorMessage
+    );
+    bool appendLocation(
+        const std::string& packageID,
+        const Location& location,
         std::string& errorMessage
     );
 

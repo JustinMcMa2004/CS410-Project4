@@ -2,6 +2,7 @@
 
 #include "AdminRegistry.h"
 #include "DriverAssignmentManager.h"
+#include "Location.h"
 #include "PackageRegistry.h"
 
 #include <sqlite3.h>
@@ -163,6 +164,76 @@ DatabaseManager::DatabaseManager(const std::string& filename)
 
 bool DatabaseManager::initialize(std::string& errorMessage) {
     return database.initialize(errorMessage);
+}
+
+bool DatabaseManager::appendLocation(
+    const std::string& packageID,
+    const Location& location,
+    std::string& errorMessage
+) {
+    errorMessage.clear();
+    sqlite3* connection = database.connection;
+    if (connection == nullptr) {
+        errorMessage = "database is not initialized.";
+        return false;
+    }
+    if (!location.isValid()) {
+        errorMessage = "location is missing required address information.";
+        return false;
+    }
+
+    char* sqliteError = nullptr;
+    if (sqlite3_exec(connection, "BEGIN IMMEDIATE;", nullptr, nullptr,
+                      &sqliteError) != SQLITE_OK) {
+        errorMessage = sqliteError != nullptr
+            ? sqliteError
+            : sqlite3_errmsg(connection);
+        sqlite3_free(sqliteError);
+        return false;
+    }
+
+    const auto fail = [&]() {
+        sqlite3_exec(connection, "ROLLBACK;", nullptr, nullptr, nullptr);
+        return false;
+    };
+
+    Statement statement(nullptr, sqlite3_finalize);
+    if (!prepare(
+            connection,
+            "INSERT INTO package_location_history "
+            "(package_id, sequence_number, address, apartment, city, state, "
+            "zip_code) VALUES (?, "
+            "(SELECT COALESCE(MAX(sequence_number) + 1, 0) "
+            "FROM package_location_history WHERE package_id = ?), "
+            "?, ?, ?, ?, ?);",
+            statement, errorMessage
+        ) ||
+        !bindText(connection, statement.get(), 1, packageID, errorMessage) ||
+        !bindText(connection, statement.get(), 2, packageID, errorMessage) ||
+        !bindText(connection, statement.get(), 3, location.getAddress(),
+                  errorMessage) ||
+        !bindText(connection, statement.get(), 4, location.getApartment(),
+                  errorMessage) ||
+        !bindText(connection, statement.get(), 5, location.getCity(),
+                  errorMessage) ||
+        !bindText(connection, statement.get(), 6, location.getState(),
+                  errorMessage) ||
+        !bindText(connection, statement.get(), 7, location.getZipCode(),
+                  errorMessage) ||
+        !execute(connection, statement.get(), errorMessage)) {
+        return fail();
+    }
+
+    if (sqlite3_exec(connection, "COMMIT;", nullptr, nullptr,
+                     &sqliteError) != SQLITE_OK) {
+        errorMessage = sqliteError != nullptr
+            ? sqliteError
+            : sqlite3_errmsg(connection);
+        sqlite3_free(sqliteError);
+        return fail();
+    }
+    sqlite3_free(sqliteError);
+    return true;
 }
 
 bool DatabaseManager::saveAll(

@@ -46,6 +46,10 @@ bool DriverAssignmentManager::restoreAssignment(
     return true;
 }
 
+void DriverAssignmentManager::clear() {
+    drivers.clear();
+    assignments.clear();
+}
 // attempts to assign a registered package to a driver. 
 // will return true if success, or false with an error message
 bool DriverAssignmentManager::assignPackage(

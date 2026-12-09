@@ -63,6 +63,11 @@ TEST(DatabaseManagerTest, SavesAndRestoresApplicationData) {
     ASSERT_TRUE(database.saveAll(
         packages, assignments, admins, errorMessage
     )) << errorMessage;
+    ASSERT_TRUE(database.appendLocation(
+        "P1",
+        Location("Delivery Vehicle", "", "Boston", "MA", "02104"),
+        errorMessage
+    )) << errorMessage;
 
     PackageRegistry loadedPackages;
     DriverAssignmentManager loadedAssignments(loadedPackages);
@@ -85,9 +90,9 @@ TEST(DatabaseManagerTest, SavesAndRestoresApplicationData) {
     EXPECT_TRUE(restored.getIsFragile());
     EXPECT_EQ(restored.getIntakeTime(), intakeTime);
     EXPECT_EQ(restored.getDestination().getApartment(), "2");
-    EXPECT_EQ(restored.getCurrentLocation().getAddress(), "Sorting Center");
+    EXPECT_EQ(restored.getCurrentLocation().getAddress(), "Delivery Vehicle");
     EXPECT_EQ(restored.getStatusHistory().size(), 5);
-    EXPECT_EQ(restored.getLocationHistory().size(), 2);
+    EXPECT_EQ(restored.getLocationHistory().size(), 3);
     ASSERT_EQ(restored.getDeliveryAttempts().size(), 1);
     EXPECT_EQ(restored.getDeliveryAttempts().front().getFailureReason(),
               "No answer");

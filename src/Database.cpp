@@ -143,12 +143,16 @@ bool Database::initialize(std::string& errorMessage) {
             }
         }
 
-        const int result = sqlite3_open_v2(
+        int result = sqlite3_open_v2(
             filename.c_str(),
             &connection,
             SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX,
             nullptr
         );
+
+        if (result == SQLITE_OK) {
+            result = sqlite3_busy_timeout(connection, 5000);
+        }
 
         if (result != SQLITE_OK) {
             errorMessage = connection != nullptr
