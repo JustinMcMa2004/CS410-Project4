@@ -120,7 +120,7 @@ int main() {
         }
     }
 
-    std::string message;
+    std::string message =  "Package Management System\n";;
     if (maxPermissions >= 8) {
         message += "8. Change administrative permissions\n"; 
         message += "7. Add employee\n";
@@ -134,7 +134,6 @@ int main() {
     message += "2. Update package status\n";
     message += "1. View existing package\n";
     message += "0. Exit\nChoice: ";
-    std::cout << "Package Management System\n";
     int choice;
     while (readPositiveInt(message, choice)) {
         // Reload so this action starts from the latest saved data.
