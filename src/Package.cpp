@@ -48,6 +48,30 @@ string Package::getPackageID() const {
     return packageID;
 }
 
+string Package::getRecipient() const {
+    return recipient;
+}
+
+const vector<double>& Package::getDimensions() const {
+    return dimensions;
+}
+
+double Package::getWeight() const {
+    return weight;
+}
+
+bool Package::getRequiresSignature() const {
+    return requiresSignature;
+}
+
+bool Package::getIsFragile() const {
+    return isFragile;
+}
+
+Location Package::getInitialLocation() const {
+    return initialLocation;
+}
+
 std::chrono::system_clock::time_point Package::getIntakeTime() const {
     return intakeTime;
 }
@@ -92,6 +116,16 @@ void Package::addDeliveryAttempt(const DeliveryAttempt& attempt) {
 // return the package's delivery attempt history
 const vector<DeliveryAttempt>& Package::getDeliveryAttempts() const {
     return deliveryAttempts;
+}
+
+void Package::restorePersistedHistory(
+    const vector<Status>& statuses,
+    const vector<Location>& locations,
+    const vector<DeliveryAttempt>& attempts
+) {
+    statusHistory = statuses;
+    locationHistory = locations;
+    deliveryAttempts = attempts;
 }
 
 

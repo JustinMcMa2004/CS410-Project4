@@ -51,6 +51,13 @@ public:
     // returns the package's tracking ID
     string getPackageID() const;
 
+    string getRecipient() const;
+    const vector<double>& getDimensions() const;
+    double getWeight() const;
+    bool getRequiresSignature() const;
+    bool getIsFragile() const;
+    Location getInitialLocation() const;
+
     // return the time when the package was registered
     std::chrono::system_clock::time_point getIntakeTime() const;
 
@@ -88,6 +95,12 @@ public:
     void addDeliveryAttempt(const DeliveryAttempt& attempt);
     const vector<DeliveryAttempt>& getDeliveryAttempts() const;
 
+    // Replaces constructor-generated history with data restored from persistence.
+    void restorePersistedHistory(
+        const vector<Status>& statuses,
+        const vector<Location>& locations,
+        const vector<DeliveryAttempt>& attempts
+    );
 
 };
 
